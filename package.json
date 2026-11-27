@@ -1,0 +1,14 @@
+{
+  "name": "spur-der-rechnung",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live-Runden zur Seminarpräsentation „Process Mining im Controlling“ (HS PF) – Handy, Bühne, Desk. Ohne Abhängigkeiten.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,343 @@
+{
+  "title": "Process Mining im Controlling",
+  "presenter": "Ataberk Güner",
+  "hinweis": "Veranschaulichung im Hörsaal, kein Studienergebnis.",
+  "round2_title": "Handeln, erst prüfen oder Modell anpassen?",
+  "round2_frage": "Was folgt aus diesem Befund?",
+  "questions": [
+    {
+      "id": "q1",
+      "round": 1,
+      "label": "Runde 1",
+      "kennzeichnung": "Fiktives Beispiel (Tabelle 1 der Arbeit)",
+      "text": "Welche Personalkosten verursacht dieser Rechnungsfall?",
+      "kontext": {
+        "tabelle": [
+          [
+            "Rechnung prüfen",
+            "10.03., 09:00–09:15 Uhr"
+          ],
+          [
+            "Rechnung freigeben",
+            "11.03., 09:15–09:20 Uhr"
+          ]
+        ],
+        "abgeleitet": "Bearbeitungszeit 20 min · Wartezeit 24 h · Durchlaufzeit 24 h 20 min",
+        "kostensatz": "Kostensatz: 48 € je Stunde"
+      },
+      "options": [
+        {
+          "id": "a",
+          "label": "16 €"
+        },
+        {
+          "id": "b",
+          "label": "1.168 €"
+        },
+        {
+          "id": "c",
+          "label": "0 €"
+        }
+      ],
+      "expected": "a",
+      "explain": "Nur die Bearbeitungszeit bindet Personal: 20 min × 48 €/h = 16 €. Die 24 Stunden Wartezeit verursachen keine Personalkosten. Folgen wie entgangenes Skonto sind gesondert zu bestimmen.",
+      "explain_short": "Nur die Bearbeitungszeit bindet Personal: 20 min × 48 €/h = 16 €."
+    },
+    {
+      "id": "q2a",
+      "round": 2,
+      "label": "Befund I",
+      "kennzeichnung": "Hypothetische Befunde, für diese Präsentation formuliert",
+      "text": "Bei 40 Rechnungen fehlt im Protokoll das Ereignis „Rechnung freigeben“.",
+      "options": [
+        {
+          "id": "handeln",
+          "label": "Handeln"
+        },
+        {
+          "id": "pruefen",
+          "label": "Erst prüfen"
+        },
+        {
+          "id": "modell",
+          "label": "Modell anpassen"
+        }
+      ],
+      "expected": "pruefen",
+      "explain": "Ein fehlendes Ereignis ist ein Prüfhinweis, kein Urteil – vielleicht fehlt nur die Aufzeichnung.",
+      "explain_short": "Ein fehlendes Ereignis ist ein Prüfhinweis, kein Urteil – vielleicht fehlt nur die Aufzeichnung."
+    },
+    {
+      "id": "q2b",
+      "round": 2,
+      "label": "Befund II",
+      "kennzeichnung": "Hypothetische Befunde, für diese Präsentation formuliert",
+      "text": "Bei Eilbestellungen wegen Maschinenausfall wird die Bestellanforderung nachträglich angelegt.",
+      "options": [
+        {
+          "id": "handeln",
+          "label": "Handeln"
+        },
+        {
+          "id": "pruefen",
+          "label": "Erst prüfen"
+        },
+        {
+          "id": "modell",
+          "label": "Modell anpassen"
+        }
+      ],
+      "expected": "modell",
+      "explain": "Es gibt einen sachlichen Grund (Eilfall). Dann ist eher das Referenzmodell anzupassen.",
+      "explain_short": "Es gibt einen sachlichen Grund (Eilfall). Dann ist eher das Referenzmodell anzupassen."
+    },
+    {
+      "id": "q2c",
+      "round": 2,
+      "label": "Befund III",
+      "kennzeichnung": "Hypothetische Befunde, für diese Präsentation formuliert",
+      "text": "Dieselbe Lieferantenrechnung wurde doppelt erfasst und doppelt bezahlt.",
+      "options": [
+        {
+          "id": "handeln",
+          "label": "Handeln"
+        },
+        {
+          "id": "pruefen",
+          "label": "Erst prüfen"
+        },
+        {
+          "id": "modell",
+          "label": "Modell anpassen"
+        }
+      ],
+      "expected": "handeln",
+      "explain": "Eine verbindliche Regel ist verletzt und die Folgen sind messbar – handeln.",
+      "explain_short": "Eine verbindliche Regel ist verletzt und die Folgen sind messbar – handeln."
+    }
+  ],
+  "cues": [
+    {
+      "nr": 0,
+      "id": "lobby",
+      "name": "Warten (QR-Code, Team-Wand)",
+      "open": [],
+      "reveal": [],
+      "next": "Film starten (Countdown, dann Film auf Leinwand und Handys)"
+    },
+    {
+      "nr": 1,
+      "id": "film",
+      "name": "Film auf Leinwand und Handys",
+      "open": [],
+      "reveal": [],
+      "film": true,
+      "next": "Runde 1 öffnen"
+    },
+    {
+      "nr": 2,
+      "id": "r1-open",
+      "name": "Runde 1 offen",
+      "open": [
+        "q1"
+      ],
+      "reveal": [],
+      "next": "Auflösung Runde 1 zeigen"
+    },
+    {
+      "nr": 3,
+      "id": "r1-reveal",
+      "name": "Runde 1 Auflösung",
+      "open": [],
+      "reveal": [
+        "q1"
+      ],
+      "next": "Runde 2 öffnen"
+    },
+    {
+      "nr": 4,
+      "id": "r2-open",
+      "name": "Runde 2 offen",
+      "open": [
+        "q2a",
+        "q2b",
+        "q2c"
+      ],
+      "reveal": [
+        "q1"
+      ],
+      "next": "Auflösung Runde 2 zeigen"
+    },
+    {
+      "nr": 5,
+      "id": "r2-reveal",
+      "name": "Runde 2 Auflösung + Bilanz",
+      "open": [],
+      "reveal": [
+        "q1",
+        "q2a",
+        "q2b",
+        "q2c"
+      ],
+      "final": true,
+      "next": "Ereignisprotokoll des Raums zeigen (optional, Fragerunde)"
+    },
+    {
+      "nr": 6,
+      "id": "protokoll",
+      "name": "Ereignisprotokoll des Raums",
+      "open": [],
+      "reveal": [
+        "q1",
+        "q2a",
+        "q2b",
+        "q2c"
+      ],
+      "final": true,
+      "protokoll": true,
+      "next": "Ende der Liste (← geht zurück)"
+    }
+  ],
+  "film": {
+    "lead_ms": 3000,
+    "dur_ms": 25000
+  },
+  "chain": [
+    "Steuerungsfrage",
+    "Daten",
+    "Analyse",
+    "Interpretation",
+    "Entscheidung",
+    "Erfolgskontrolle"
+  ],
+  "verlauf": {
+    "sections": [
+      {
+        "name": "Einstieg",
+        "von": 1,
+        "bis": 4
+      },
+      {
+        "name": "Grundlagen und Daten",
+        "von": 5,
+        "bis": 6
+      },
+      {
+        "name": "Anwendung im Controlling",
+        "von": 7,
+        "bis": 11
+      },
+      {
+        "name": "Kritische Bewertung",
+        "von": 12,
+        "bis": 13
+      },
+      {
+        "name": "Fazit",
+        "von": 14,
+        "bis": 15
+      }
+    ],
+    "items": [
+      {
+        "nr": 1,
+        "titel": "Film: Die Spur einer Rechnung",
+        "ende": 44.5,
+        "unlock": 1
+      },
+      {
+        "nr": 3,
+        "titel": "Kennzahlen zeigen, dass es dauert – aber nicht, wo",
+        "ende": 82.0,
+        "unlock": 1
+      },
+      {
+        "nr": 4,
+        "titel": "Der Maßstab: eine Kette bis zur Erfolgskontrolle",
+        "ende": 110.1,
+        "unlock": 1
+      },
+      {
+        "nr": 5,
+        "titel": "Process Mining blickt in den Ablauf selbst",
+        "ende": 147.6,
+        "unlock": 1
+      },
+      {
+        "nr": 6,
+        "titel": "Schon die Datenstruktur bestimmt die Kennzahl",
+        "ende": 186.2,
+        "unlock": 1
+      },
+      {
+        "nr": 7,
+        "titel": "Live-Runde 1: Was kostet dieser Fall?",
+        "ende": 253.9,
+        "unlock": 2,
+        "live": "r1"
+      },
+      {
+        "nr": 8,
+        "titel": "Process Mining liefert Zeiten – keine Kostensätze",
+        "ende": 296.6,
+        "unlock": 3
+      },
+      {
+        "nr": 9,
+        "titel": "Live-Runde 2: Handeln, erst prüfen oder Modell anpassen?",
+        "ende": 355.3,
+        "unlock": 4,
+        "live": "r2"
+      },
+      {
+        "nr": 10,
+        "titel": "Ein fehlendes Ereignis ist ein Prüfhinweis, kein Urteil",
+        "ende": 379.8,
+        "unlock": 5
+      },
+      {
+        "nr": 11,
+        "titel": "ECE: bessere Informationen – Wirkung offen",
+        "ende": 431.9,
+        "unlock": 5
+      },
+      {
+        "nr": 12,
+        "titel": "Voraussetzungen schaffen, Wirkung nachmessen",
+        "ende": 477.3,
+        "unlock": 5
+      },
+      {
+        "nr": 13,
+        "titel": "Wichtigste Grenze: der Schritt vom Befund zur Maßnahme",
+        "ende": 515.8,
+        "unlock": 5
+      },
+      {
+        "nr": 14,
+        "titel": "Die Antwort ist bedingt positiv",
+        "ende": 560.1,
+        "unlock": 5
+      },
+      {
+        "nr": 15,
+        "titel": "Vielen Dank – Fragen und Diskussion",
+        "ende": 567.9,
+        "unlock": 5
+      }
+    ],
+    "anchors": {
+      "film": 16.5,
+      "r1-open": 211.0,
+      "r1-reveal": 242.9,
+      "r2-open": 309.0,
+      "r2-reveal": 344.3
+    },
+    "spur_ab": 515.8,
+    "gesamt": 567.9
+  },
+  "fall": {
+    "beleg": "4711",
+    "kennzeichnung": "Fiktives Beispiel (Tabelle 1 der Arbeit)"
+  }
+}

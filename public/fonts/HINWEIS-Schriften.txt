@@ -1,0 +1,7 @@
+Schriften dieser Website (alle lokal eingebettet, keine Anfragen an fremde Server):
+
+- Inter (Regular, Medium, SemiBold, Bold, Display ExtraBold) – SIL Open Font License 1.1, siehe LICENSE-Inter.txt.
+  Als Teilmenge (lateinische Zeichen) im WOFF-Format eingebettet.
+- PM Mono (Regular, Bold) – veränderte Fassung (Teilmenge, umbenannt) von Liberation Mono,
+  SIL Open Font License 1.1, siehe LICENSE-Liberation.txt. Wegen des reservierten Namens „Liberation“
+  trägt die veränderte Fassung den Namen „PM Mono“.

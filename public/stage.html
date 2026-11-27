@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bühne · Process Mining im Controlling</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/cockpit.css">
+<link rel="stylesheet" href="/stage.css">
+</head>
+<body class="stage-body">
+<div id="canvas" class="canvas">
+  <header class="st-head">
+    <svg class="wing" viewBox="0 0 12191695 6858000" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2213077 L4287819 4080510 L12191695 1394917 L12191695 6858000 L7471071 6858000 L4175656 6235294 L1592235 6858000 L0 6858000 Z" fill="#FDC300"/></svg>
+    <div class="st-title"><span class="k" id="st-kicker">Live · Controlling-Team</span><span class="t">Process Mining im Controlling</span></div>
+    <div class="st-head-r">
+      <span class="st-team"><span class="live-dot"></span><b id="st-team">0</b> im Team</span>
+      <img class="st-logo" src="/hspf-logo-hell.png" alt="Hochschule Pforzheim">
+    </div>
+  </header>
+  <main id="st-body" class="st-body"></main>
+  <footer id="st-foot" class="st-foot">
+    <span class="cue" id="st-cue">Cue – von –</span>
+    <span class="next" id="st-next">Verbinde …</span>
+    <span class="host" id="st-host"></span>
+  </footer>
+  <div id="st-film" class="st-film hidden">
+    <video id="st-video" src="/media/film.mp4" poster="/media/film-poster.jpg" preload="auto" muted playsinline></video>
+    <div class="st-endhint" id="st-endhint">Film beendet · weiter mit Cmd+Tab → PowerPoint</div>
+  </div>
+  <div id="st-cd" class="st-cd hidden"></div>
+  <div id="st-flash" class="st-flash hidden"></div>
+</div>
+<div id="keymodal" class="keymodal hidden" role="dialog" aria-modal="true" aria-labelledby="keytitle">
+  <form class="keybox" id="keyform">
+    <h2 id="keytitle">Präsentationsschlüssel</h2>
+    <p class="muted">Gilt nur in diesem Browser-Tab. Er wird nicht dauerhaft gespeichert.</p>
+    <input id="keyinput" type="password" autocomplete="off" aria-label="Präsentationsschlüssel">
+    <p class="err" id="keyerr"></p>
+    <div class="row"><button type="button" id="keycancel">Abbrechen</button><button type="submit" class="go">Prüfen</button></div>
+  </form>
+</div>
+<script src="/qr.js"></script>
+<script src="/common.js"></script>
+<script src="/stage.js"></script>
+</body>
+</html>

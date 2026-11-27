@@ -1,0 +1,20 @@
+/* Desk (Reserve-Steuerung auf dem Handy) */
+.keycard input { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line2);
+  background: #0D0E0A; color: var(--text); margin: 6px 0 12px; }
+.desk-now h2 { margin: 6px 0 4px; }
+.desk-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 14px; }
+.desk-btns .btn { width: 100%; }
+.desk-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.desk-kpis .kpi-v { font-size: 22px; }
+.cue-list { list-style: none; margin: 0; padding: 0; }
+.cue-list li { margin: 6px 0; }
+.cue-list button { width: 100%; min-height: 46px; display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px 12px;
+  border-radius: 12px; border: 1px solid var(--line2); background: rgba(255,255,255,0.03); color: var(--text); cursor: pointer; font-size: 15px; }
+.cue-list button .nr { font-family: var(--mono); font-weight: 700; color: var(--muted); width: 22px; }
+.cue-list button.cur { border-color: var(--gelb); background: var(--gelb-glas); }
+.cue-list button.cur .nr { color: var(--gelb); }
+.card.danger { border-color: #5A2F25; }
+.btn.danger { width: 100%; background: #3A1E14; border-color: #7A3A2A; color: #FFD3CA; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.big { font-size: 18px; font-weight: 700; }
+#desk .card { animation: none; }

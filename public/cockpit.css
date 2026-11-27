@@ -1,0 +1,59 @@
+/* Controlling-Cockpit: gemeinsame Grundlage für Handy, Bühne und Desk.
+   Dunkles Cockpit mit HSPF-Gelb als Signalfarbe, Millimeterpapier-Raster, Inter + PM Mono (lokal eingebettet). */
+@font-face { font-family: "Inter"; src: url("/fonts/Inter-Regular.woff") format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/Inter-Medium.woff") format("woff"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/Inter-SemiBold.woff") format("woff"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/Inter-Bold.woff") format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Inter Display"; src: url("/fonts/InterDisplay-ExtraBold.woff") format("woff"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "PM Mono"; src: url("/fonts/PMMono-Regular.woff") format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "PM Mono"; src: url("/fonts/PMMono-Bold.woff") format("woff"); font-weight: 700; font-display: swap; }
+
+:root {
+  --bg: #0D0E0A; --bg2: #13140F; --panel: #1A1B15; --panel2: #202119; --line: #2B2C23; --line2: #3A3B30;
+  --text: #F4F3EC; --soft: #CFCDBF; --muted: #9A998C; --dim: #6E6D62;
+  --gelb: #FDC300; --gelb-hell: #FFE07A; --gelb-glas: rgba(253, 195, 0, 0.12); --gelb-rand: rgba(253, 195, 0, 0.45);
+  --rot: #FF6A5C; --gruen: #7BE0A2;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --display: "Inter Display", "Inter", system-ui, sans-serif;
+  --mono: "PM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans);
+  -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11", "ss01"; }
+button { font: inherit; color: inherit; }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.center { text-align: center; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); }
+.ic { width: 1em; height: 1em; display: inline-block; vertical-align: -0.12em; flex: none; }
+
+/* Millimeterpapier + Lichtkegel */
+.grid-bg {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(700px 360px at 85% -8%, rgba(253, 195, 0, 0.13), rgba(253, 195, 0, 0) 70%),
+    radial-gradient(520px 320px at -10% 110%, rgba(253, 195, 0, 0.06), rgba(253, 195, 0, 0) 70%),
+    linear-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+  background-size: auto, auto, 24px 24px, 24px 24px;
+  background-attachment: fixed;
+}
+
+.label { font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px;
+  display: flex; align-items: center; gap: 8px; }
+.label::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--gelb); flex: none; }
+.label.plain::before { display: none; }
+
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gelb); box-shadow: 0 0 0 0 rgba(253, 195, 0, 0.6);
+  animation: livePulse 1.8s ease-out infinite; flex: none; }
+@keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(253, 195, 0, 0.55); } 80%, 100% { box-shadow: 0 0 0 10px rgba(253, 195, 0, 0); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes shimmer { 0% { transform: translateX(-120%) skewX(-18deg); } 100% { transform: translateX(260%) skewX(-18deg); } }
+@keyframes stampIn { 0% { transform: scale(2.4) rotate(-14deg); opacity: 0; } 55% { transform: scale(0.92) rotate(-9deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-9deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

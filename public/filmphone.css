@@ -1,0 +1,107 @@
+/* Handy-Film (zweiter Bildschirm), logisches Format 360 × 640 */
+.pf { position: relative; width: 360px; height: 640px; overflow: hidden; background: #0A0B08; color: #F4F3EC;
+  font-family: "Inter", system-ui, sans-serif; isolation: isolate; }
+.pf * { box-sizing: border-box; }
+.pf > * { position: absolute; }
+.pf-grid { inset: 0; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+  linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 20px 20px; }
+.pf-glow { left: -90px; top: -170px; width: 540px; height: 430px;
+  background: radial-gradient(closest-side, rgba(253,195,0,.30), rgba(253,195,0,0)); }
+.pf-bar { left: 16px; right: 16px; top: 16px; display: flex; justify-content: space-between; align-items: center;
+  font-size: 10px; font-weight: 600; letter-spacing: .16em; color: #B9B8AA; }
+.pf-rec { display: flex; align-items: center; gap: 7px; }
+.pf-rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #FF5A4E; box-shadow: 0 0 9px #FF5A4E; }
+.pf-rec.blink .pf-rec-dot { opacity: .3; box-shadow: none; }
+.pf-tag { border: 1px solid rgba(253,195,0,.6); color: #FDC300; padding: 5px 9px; border-radius: 20px; font-size: 9px; letter-spacing: .14em; }
+
+.pf-title { left: 24px; right: 24px; top: 214px; }
+.pf-kicker { font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #FDC300; margin-bottom: 14px; }
+.pf-h1 { font-family: "Inter Display", "Inter", sans-serif; font-weight: 800; font-size: 42px; line-height: 1.04; letter-spacing: -.02em; }
+.pf-sub { margin-top: 16px; font-size: 15px; line-height: 1.4; color: #B9B8AA; }
+
+.pf-noise { left: 16px; right: 16px; top: 104px; height: 430px; overflow: hidden; }
+.pf-noise-row { position: relative; height: 40px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,.05); border-radius: 10px;
+  padding: 11px 12px; background: rgba(255,255,255,.018); }
+.pf-noise-row i { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); margin-bottom: 6px; }
+
+.pf-head { left: 16px; right: 16px; top: 54px; display: flex; flex-direction: column; gap: 7px; }
+.pf-head-k { font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #FDC300; }
+.pf-head-v { font-size: 19px; font-weight: 600; line-height: 1.2; }
+
+.pf-card { left: 0; top: 0; width: 328px; height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 12px;
+  border-radius: 14px; background: linear-gradient(180deg, #23241B, #1A1B14); border: 1px solid #383930;
+  box-shadow: 0 10px 26px rgba(0,0,0,.5); transform-origin: 0 0; }
+.pf-card-ic { width: 34px; height: 34px; border-radius: 9px; background: #FDC300; display: flex; flex-direction: column;
+  justify-content: center; gap: 3px; padding: 0 8px; flex: none; }
+.pf-card-ic i { display: block; height: 3px; border-radius: 2px; background: #3A3300; }
+.pf-card-tx { flex: 1; min-width: 0; }
+.pf-card-src { font-size: 9px; font-weight: 700; letter-spacing: .16em; color: #9A998C; margin-bottom: 5px; }
+.pf-card-act { font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-card-time { font-family: "PM Mono", monospace; font-weight: 700; font-size: 12px; white-space: nowrap; color: #F4F3EC; }
+.pf-card-time.hot { color: #FDC300; }
+.pf-ping { left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid #FDC300; }
+
+.pf-thead, .pf-row { left: 0; top: 0; width: 328px; display: flex; align-items: center; transform-origin: 0 0; }
+.pf-thead { height: 34px; border-radius: 9px; background: rgba(253,195,0,.08); border: 1px solid rgba(253,195,0,.28); }
+.pf-th { position: relative; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #E8E6D8; padding-left: 10px; }
+.pf-ul { position: absolute; left: 10px; right: 8px; bottom: -10px; height: 3px; border-radius: 2px; background: #FDC300;
+  transform-origin: 0 50%; transform: scaleX(0); }
+.pf .c1 { width: 50px; } .pf .c2 { width: 176px; } .pf .c3 { width: 102px; }
+.pf-row { height: 40px; border-bottom: 1px solid #2B2C23; }
+.pf-td { font-size: 12px; font-weight: 500; line-height: 1.2; padding-left: 10px; white-space: nowrap; }
+.pf-td.c1, .pf-td.c3 { font-family: "PM Mono", monospace; font-size: 11px; }
+.pf-ph { color: #8C8B7E; }
+
+.pf-chips { left: 16px; right: 16px; top: 368px; display: flex; gap: 8px; }
+.pf-chip { padding: 9px 13px; border-radius: 20px; border: 1px solid #3A3B30; font-size: 13px; font-weight: 600; color: #B9B8AA;
+  transition: background .25s, color .25s, box-shadow .25s; }
+.pf-chip.on { background: #FDC300; color: #17170F; border-color: #FDC300; box-shadow: 0 0 20px rgba(253,195,0,.5); }
+.pf-cap { left: 16px; right: 16px; bottom: 46px; font-size: 14px; line-height: 1.4; font-weight: 500; color: #CFCDBF; }
+
+.pf-tl { left: 16px; right: 16px; top: 238px; height: 320px; }
+.pf-tl > * { position: absolute; }
+.pf-tl-head { left: 0; top: 0; font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #FDC300; }
+.pf-axis { left: 64px; top: 40px; width: 2px; height: 240px; background: #2B2C23; }
+.pf-axis i { position: absolute; inset: 0; background: #6E6D62; transform-origin: 50% 0; transform: scaleY(0); }
+.pf-mark { left: 0; width: 54px; text-align: right; font-family: "PM Mono", monospace; font-size: 10.5px; line-height: 1.25; color: #CFCDBF; }
+.pf-mark b, .pf-mark span { display: block; }
+.pf-mark b { color: #F4F3EC; }
+.pf-mark.top { top: 30px; } .pf-mark.bot { top: 262px; }
+.pf-blk { left: 56px; width: 18px; border-radius: 4px; transform-origin: 50% 0; }
+.pf-blk.work { background: #FDC300; box-shadow: 0 0 14px rgba(253,195,0,.45); }
+.pf-blk.b1 { top: 40px; height: 24px; transform: scaleY(0); }
+.pf-blk.b2 { top: 250px; height: 12px; transform: scaleY(0); }
+.pf-blk.wait { left: 58px; width: 14px; top: 66px; height: 182px; border-radius: 3px; overflow: hidden; background: transparent; }
+.pf-blk.wait i { position: absolute; inset: 0; transform-origin: 50% 0; transform: scaleY(0);
+  background: repeating-linear-gradient(-45deg, #4A4A40 0 4px, #2E2F27 4px 8px); }
+.pf-blk.wait.glow { outline: 2px solid #FDC300; outline-offset: 2px; }
+.pf-blk-l { left: 86px; font-size: 13px; line-height: 1.2; transform-origin: 0 50%; }
+.pf-blk-l b { display: block; font-weight: 700; }
+.pf-blk-l span { display: block; font-family: "PM Mono", monospace; font-size: 12px; color: #CFCDBF; }
+.pf-blk-l.b1l { top: 38px; } .pf-blk-l.waitl { top: 138px; } .pf-blk-l.b2l { top: 244px; }
+.pf-kpi { left: 172px; top: 36px; width: 156px; padding: 12px 12px 10px; border-radius: 14px; background: rgba(255,255,255,.03);
+  border: 1px solid #34352B; }
+.pf-kpi-k { font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #9A998C; }
+.pf-kpi-v { font-family: "PM Mono", monospace; font-weight: 700; font-size: 19px; margin: 6px 0 10px; white-space: nowrap; }
+.pf-kpi-row { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #CFCDBF; margin-top: 5px; }
+.pf-kpi-row i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.pf-kpi-row i.y { background: #FDC300; } .pf-kpi-row i.g { background: repeating-linear-gradient(-45deg, #6E6D62 0 2px, #3A3B30 2px 4px); }
+.pf-kpi-row.hot { color: #FDC300; font-weight: 700; }
+.pf-note { left: 86px; top: 296px; font-size: 10.5px; font-style: italic; color: #8C8B7E; }
+
+.pf-q { left: 24px; right: 24px; top: 214px; text-align: center; font-size: 27px; line-height: 1.25; font-weight: 700; isolation: isolate; }
+.pf-mark-w { position: relative; display: inline-block; }
+.pf-mark-w span { position: relative; z-index: 1; color: #F4F3EC; }
+.pf-qbar { position: absolute; left: -5px; right: -5px; bottom: 2px; height: 12px; border-radius: 3px; background: #FDC300;
+  opacity: .85; transform-origin: 0 50%; transform: scaleX(0); z-index: 0; }
+.pf-you { left: 24px; right: 24px; top: 360px; text-align: center; }
+.pf-you-1 { font-size: 17px; font-weight: 600; color: #CFCDBF; margin-bottom: 16px; }
+.pf-badge { display: inline-flex; align-items: center; border-radius: 30px; border: 1.5px solid #FDC300; overflow: hidden;
+  box-shadow: 0 0 26px rgba(253,195,0,.25); }
+.pf-badge-k { padding: 10px 14px; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #FDC300; }
+.pf-badge-v { padding: 10px 14px; background: #FDC300; color: #17170F; font-family: "PM Mono", monospace; font-weight: 700; font-size: 15px; }
+.pf-look { left: 0; right: 0; bottom: 70px; text-align: center; font-size: 15px; font-weight: 700; color: #FDC300;
+  display: flex; justify-content: center; align-items: center; gap: 8px; }
+.pf-look-ar { display: inline-block; font-size: 20px; }
+.pf-progress { left: 16px; right: 16px; bottom: 22px; height: 3px; border-radius: 2px; background: #2B2C23; overflow: hidden; }
+.pf-progress i { position: absolute; inset: 0; background: #FDC300; transform-origin: 0 50%; transform: scaleX(0); }
