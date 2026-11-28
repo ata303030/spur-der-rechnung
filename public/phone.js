@@ -1,9 +1,10 @@
-/* Handy: Team-Ausweis, Film als zweiter Bildschirm, Live-Runden, Verlauf, Beleg und eigene Spur. */
+/* Handy: Team-Ausweis, Film als zweiter Bildschirm, Live-Runden mit Einblendung, Verlauf, Beleg und eigene Spur. */
 (function () {
   "use strict";
   var h = PM.h, icon = PM.icon;
   var $ = function (id) { return document.getElementById(id); };
-  var app = $("app"), net = $("net"), toastEl = $("toast"), filmLayer = $("filmlayer"), teamCount = $("teamcount");
+  var app = $("app"), net = $("net"), toastEl = $("toast"), filmLayer = $("filmlayer"), teamCount = $("teamcount"), teamPill = $("teampill");
+  var story = $("storybar");
   var tabLive = $("tab-live"), tabVerlauf = $("tab-verlauf");
   var ls = PM.store("local");
   var TOKEN_KEY = "pm-geraet";
@@ -18,13 +19,14 @@
   var ctrl = null, backoff = 0, timer = null;
   var lastKey = "", freshVote = null, seenItems = 0, verlaufSig = "", spurSig = "";
   var punched = null, wakeLock = null;
+  var celebrated = {}, printedFor = null;
 
   function setNet(ok) { net.classList.toggle("hidden", !!ok); }
   function toast(msg) {
     toastEl.textContent = msg; toastEl.classList.remove("hidden");
     clearTimeout(toast._t); toast._t = setTimeout(function () { toastEl.classList.add("hidden"); }, 3400);
   }
-  function buzz(p) { try { if (punched && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* egal */ } }
+  function buzz(p) { if (punched) FX.buzz(p); }
   function pad3(n) { n = String(n || 0); while (n.length < 3) n = "0" + n; return n; }
 
   // ------------------------------------------------------------ Uhr
@@ -66,8 +68,8 @@
 
   function apply(v) {
     var epochChanged = epoch && v.epoch !== epoch;
-    if (epochChanged) { pending = {}; r2step = 0; filmCtl.closedFor = 0; seenItems = 0; }
-    var prevCue = view ? view.cue.id : null;
+    if (epochChanged) { pending = {}; r2step = 0; filmCtl.closedFor = 0; seenItems = 0; celebrated = {}; printedFor = null; }
+    var prevCue = view ? view.cue.id : null, prevTeam = view && !epochChanged ? view.team : null;
     var cueChanged = !view || prevCue !== v.cue.id || epochChanged;
     PM.clock.hint(v.now);
     var me = Object.assign({}, v.me || {});
@@ -76,27 +78,50 @@
     epoch = v.epoch; pv = v.pv; view = v;
     punched = ls.getItem("pm-stempel-" + epoch);
     teamCount.textContent = v.team + " im Team";
+    if (prevTeam !== null && v.team > prevTeam) FX.bump(teamPill);
+    var rendered = false;
     if (cueChanged) {
       if (v.cue.id === "r2-open") r2step = firstOpenStep();
       if (["r1-open", "r2-open", "r1-reveal", "r2-reveal", "protokoll"].indexOf(v.cue.id) >= 0 && prevCue !== null) {
         setTab("live", true);
-        if (v.cue.id === "r1-open" || v.cue.id === "r2-open") buzz([40, 70, 40]);
+        rendered = true;
+        if (v.cue.id === "r1-open" || v.cue.id === "r2-open") {
+          if (filmCtl.on) closeFilm(false, false);       // auch eine Wiederholung des Intros macht Platz für die Runde
+          buzz([40, 70, 40]);
+          roundIntro(v);
+        }
       }
       if (v.cue.id === "film") PM.clock.sync(3);
     }
     checkFilm();
-    render();
+    if (!rendered) render();
+    updateStory();
     flushPending();
+  }
+
+  // Rundenstart: ganzer Bildschirm wird gelb – auf allen Handys im Raum gleichzeitig
+  function roundIntro(v) {
+    if (v.full || filmCtl.on) return;
+    var at = v.cueAt && v.cueAt[v.cue.nr];
+    if (!at || PM.clock.now() - at > 8000) return;
+    var r1 = v.cue.id === "r1-open", t = v.titles || {};
+    FX.takeover({ kicker: r1 ? "Auftrag 1 von 2" : "Auftrag 2 von 2", bigText: r1 ? "1" : "2",
+      title: r1 ? (t.r1 || "Was kostet dieser Fall?") : (t.r2 || "Handeln, erst prüfen oder Modell anpassen?") });
   }
 
   // ------------------------------------------------------------ Abstimmen
   function vote(qid, opt) {
-    if (view.me[qid] !== opt) freshVote = qid + ":" + opt;
+    var isNew = view.me[qid] !== opt;
+    if (isNew) freshVote = qid + ":" + opt;
     view.me[qid] = opt;
     pending[qid] = opt;
     render();
     send(qid);
     buzz(18);
+    if (isNew) {
+      var b = app.querySelector('button.opt[data-q="' + qid + '"][data-o="' + opt + '"]');
+      if (b) FX.burst(b, { fx: 0.84, count: 20, power: 6.5, life: 1.3 });
+    }
   }
   function flushPending() { Object.keys(pending).forEach(send); }
   function send(qid) {
@@ -150,8 +175,13 @@
     if (first) { punched = String(Date.now()); ls.setItem("pm-stempel-" + epoch, punched); }
     lockScreenOn();
     buzz([30, 50, 30]);
-    var card = app.querySelector(".badge-card"), btn = $("punch");
-    if (first && card && !card.querySelector(".stamp")) card.appendChild(stampEl());
+    var field = app.querySelector(".badge-card .stamp-field"), btn = $("punch");
+    if (first && field && !field.querySelector(".stamp")) {
+      var st = stampEl();
+      field.textContent = "";
+      field.appendChild(st);
+      setTimeout(function () { FX.burst(st, { count: 28, power: 7.5, life: 1.6 }); }, 170);
+    }
     if (btn) btn.replaceWith(punchButton());
   }
   function stampEl() { return h("div", { "class": "stamp" }, "EINGESTEMPELT", h("small", null, PM.fmtTime(parseInt(punched, 10), false) + " Uhr")); }
@@ -178,11 +208,11 @@
   setInterval(checkFilm, 400);
 
   function countdownEl() {
-    var r = 84, C = 2 * Math.PI * r;
-    var ring = PM.svgEl("circle", { cx: 95, cy: 95, r: r, fill: "none", stroke: "#FDC300", "stroke-width": "8", "stroke-linecap": "round",
+    var r = 88, C = 2 * Math.PI * r;
+    var ring = PM.svgEl("circle", { cx: 100, cy: 100, r: r, fill: "none", stroke: "#FDC300", "stroke-width": "10", "stroke-linecap": "round",
       "stroke-dasharray": C.toFixed(1), "stroke-dashoffset": "0" });
-    var svg = PM.svgEl("svg", { viewBox: "0 0 190 190" },
-      PM.svgEl("circle", { cx: 95, cy: 95, r: r, fill: "none", stroke: "#2B2C23", "stroke-width": "8" }), ring);
+    var svg = PM.svgEl("svg", { viewBox: "0 0 200 200" },
+      PM.svgEl("circle", { cx: 100, cy: 100, r: r, fill: "#FFFFFF", stroke: "#E7E4D8", "stroke-width": "10" }), ring);
     var num = h("div", { "class": "cd-num" }, "3");
     var el = h("div", { "class": "countdown" },
       h("div", { "class": "cd-k" }, "Gleichzeitig auf Leinwand und Handy"),
@@ -220,7 +250,7 @@
     if (t < 0) {
       filmCtl.cd.el.classList.remove("hidden");
       var n = Math.min(3, Math.ceil(-t));
-      if (filmCtl.cd.num.textContent !== String(n)) { filmCtl.cd.num.textContent = String(n); buzz(20); }
+      if (filmCtl.cd.num.textContent !== String(n)) { filmCtl.cd.num.textContent = String(n); FX.bump(filmCtl.cd.num); buzz(20); }
       var frac = (-t) - Math.floor(-t);
       filmCtl.cd.ring.setAttribute("stroke-dashoffset", (filmCtl.cd.C * (1 - frac)).toFixed(1));
     } else {
@@ -265,6 +295,20 @@
   }
   var R2ICON = { handeln: "bolt", pruefen: "search", modell: "sliders" };
 
+  // Konfetti nur einmal je Auflösung (nicht bei jedem Tab-Wechsel)
+  function celebrate(tag, el, hit, big) {
+    var key = epoch + ":" + tag;
+    if (celebrated[key]) return;
+    celebrated[key] = true;
+    if (!hit) return;
+    setTimeout(function () {
+      if (!el.isConnected || tab !== "live") return;
+      if (big) FX.rain({ count: 130 });
+      else FX.burst(el, { count: 46, power: 10, fy: 0.1, spread: 2.2, angle: -Math.PI / 2, life: 2.3 });
+      buzz([30, 40, 70]);
+    }, big ? 2150 : 1500);
+  }
+
   function bars(question, result, mine, animate) {
     var total = result.n;
     var list = h("div", { "class": "bars" });
@@ -299,7 +343,7 @@
     if (!m) return h("p", { "class": "mine-line no" }, "Sie haben hier nicht getippt.");
     var ok = m === result.expected;
     return h("p", { "class": "mine-line " + (ok ? "ok" : "no") },
-      "Ihre Wahl: " + optLabel(question, m) + (ok ? " – im Sinne der Arbeit ✓" : " – laut Arbeit nicht die passende Antwort"));
+      "Ihre Wahl: " + optLabel(question, m) + (ok ? " – im Sinne der Arbeit" : " – laut Arbeit nicht die passende Antwort"));
   }
 
   // ------------------------------------------------------------ Tabs
@@ -319,8 +363,8 @@
     var key = tab + ":" + view.cue.id + ":" + view.epoch + ":" + (view.cue.id === "r2-open" ? r2step : "") + ":" + (view.full ? 1 : 0);
     var animate = key !== lastKey;
     lastKey = key;
-    app.classList.toggle("no-anim", !animate);
     if (!animate && tab === "live" && !view.full && patch()) { updateVerlaufDot(); freshVote = null; return; }
+    app.classList.toggle("no-anim", !animate);
     var y = window.scrollY;
     app.textContent = "";
     if (view.full) app.appendChild(viewFull());
@@ -344,10 +388,11 @@
     var id = view.cue.id;
     if (id === "lobby" || id === "film") {
       var tc = app.querySelector(".team-card");
-      if (tc) { tc.replaceWith(teamWall()); return true; }
+      if (tc) { updateTeam(tc); return true; }
       return false;
     }
     if (id === "r1-open") return patchRound("q1");
+    if (id === "r1-reveal") return !!app.querySelector(".bars");
     if (id === "r2-open" && r2step < r2ids().length) return patchRound(r2ids()[r2step]);
     if (view.cue.final) {
       var slot = app.querySelector(".spur-slot");
@@ -388,6 +433,7 @@
   function badge() {
     var nr = pad3(view.nr);
     var card = h("section", { "class": "badge-card", "aria-label": "Team-Ausweis Nummer " + nr },
+      PM.guilloche(),
       h("div", { "class": "badge-slot" }),
       h("div", { "class": "badge-band" }, h("span", null, "Controlling-Team · Ausweis"), PM.wing()),
       h("div", { "class": "badge-main" },
@@ -396,31 +442,64 @@
           h("dt", null, "Einsatz"), h("dd", null, "Process Mining im Controlling"),
           h("dt", null, "Ausgestellt"), h("dd", { "class": "mono" }, PM.fmtTime(view.joinedAt)),
           h("dt", null, "Status"), h("dd", null, "anonym · ohne Login"))),
-      h("div", { "class": "badge-code" }, PM.barcode(token), h("span", null, "PM-" + nr + "-4711")),
+      h("div", { "class": "badge-foot" },
+        h("div", { "class": "badge-code" }, PM.barcode(token), h("span", null, "PM-" + nr + "-4711")),
+        h("div", { "class": "stamp-field" }, punched ? stampEl() : h("span", null, "Stempelfeld"))),
       h("div", { "class": "badge-holo" }));
-    if (punched) card.appendChild(stampEl());
+    FX.tilt(card);
+    return h("div", { "class": "badge-wrap" }, card);
+  }
+
+  function teamTxt(n) {
+    return h("div", { "class": "team-txt" }, n === 1 ? "Person im Controlling-Team" : "Personen im Controlling-Team",
+      h("small", null, n === 1 ? "Sie sind die erste – die Leinwand zählt mit." : "Die Leinwand zählt mit."));
+  }
+  function dotsEl(n, prevN) {
+    var show = Math.min(n, 60), prev = prevN === null ? show : Math.min(prevN, 60);
+    var dots = h("div", { "class": "team-dots", "aria-hidden": "true" });
+    for (var i = 1; i <= Math.max(show, 12); i++) {
+      var cls = i <= show ? (i === view.nr ? "on me" : "on") : "";
+      if (i <= show && i > prev) cls += " pop";
+      dots.appendChild(h("i", { "class": cls }));
+    }
+    if (n > 60) dots.appendChild(h("span", { "class": "more" }, "+" + (n - 60)));
+    return dots;
+  }
+  function teamWall() {
+    var n = view.team || 0;
+    var num = h("span", { "class": "team-num" });
+    FX.odometer(num, n);
+    var card = h("section", { "class": "card team-card", "data-n": String(n) },
+      h("span", { "class": "team-num-wrap" }, num), teamTxt(n), dotsEl(n, null));
     return card;
   }
-
-  function teamWall() {
-    var n = view.team || 0, show = Math.min(n, 60);
-    var dots = h("div", { "class": "team-dots", "aria-hidden": "true" });
-    for (var i = 1; i <= Math.max(show, 12); i++) dots.appendChild(h("i", { "class": i <= show ? (i === view.nr ? "on me" : "on") : "" }));
-    if (n > 60) dots.appendChild(h("span", { "class": "more" }, "+" + (n - 60)));
-    return h("section", { "class": "card team-card" },
-      h("div", { "class": "team-num num" }, String(n)),
-      h("div", { "class": "team-txt" }, n === 1 ? "Person im Controlling-Team – Sie sind die erste." : "Personen im Controlling-Team. Die Leinwand zählt mit."),
-      dots);
+  function updateTeam(card) {
+    var prevN = parseInt(card.getAttribute("data-n"), 10) || 0, n = view.team || 0;
+    if (prevN === n) return;
+    FX.odometer(card.querySelector(".team-num"), n);
+    card.querySelector(".team-dots").replaceWith(dotsEl(n, prevN));
+    card.querySelector(".team-txt").replaceWith(teamTxt(n));
+    if (n > prevN) FX.floatText(card, "+" + (n - prevN));
+    card.setAttribute("data-n", String(n));
   }
 
+  function stepLi(ic, title, sub) {
+    return h("li", null, h("span", { "class": "si" }, icon(ic)), h("div", null, h("b", null, title), h("small", null, sub)));
+  }
   function viewLobby() {
     return h("div", null,
+      h("div", { "class": "hero" },
+        h("p", { "class": "eyebrow" }, h("span", { "class": "live-dot" }), "Live · Seminar Controlling"),
+        h("h1", null, "Willkommen im ", h("span", { "class": "hl" }, "Controlling-Team"), ".")),
       badge(),
       punchButton(),
       h("section", { "class": "card" },
-        h("p", { "class": "label" }, "Gleich"),
-        h("h2", null, "Der Film läuft auf der Leinwand – und gleichzeitig hier."),
-        h("p", { "class": "lead" }, "Lassen Sie diese Seite offen. Ihr Handy meldet sich, wenn Sie gefragt sind: zweimal, nur Tippen.")),
+        h("p", { "class": "label" }, "So läuft es"),
+        h("ol", { "class": "steps3" },
+          stepLi("film", "Der Film", "läuft auf der Leinwand – und gleichzeitig hier"),
+          stepLi("bolt", "Auftrag 1", "eine Frage · nur Tippen"),
+          stepLi("sliders", "Auftrag 2", "drei Befunde · nur Tippen")),
+        h("p", { "class": "small-note" }, "Lassen Sie diese Seite offen. Ihr Handy meldet sich, wenn Sie gefragt sind.")),
       teamWall());
   }
 
@@ -429,7 +508,7 @@
     return h("div", null,
       h("section", { "class": "card" },
         h("p", { "class": "label" }, running ? "Film läuft" : "Film · Die Spur einer Rechnung"),
-        h("h2", null, running ? "Der Film läuft gerade auf der Leinwand." : "Gleich: Live-Runde 1."),
+        h("h2", null, running ? "Der Film läuft gerade auf der Leinwand." : "Gleich: Auftrag 1."),
         h("p", { "class": "lead" }, running ? "Tippen Sie auf „Ansehen“, um den zweiten Bildschirm wieder zu öffnen."
           : "Ihr Handy meldet sich, sobald die Runde startet. Bis dahin finden Sie unter „Verlauf“ den Fahrplan des Vortrags."),
         h("button", { type: "button", "class": "btn wide", id: "replay", onclick: running ? function () { filmCtl.closedFor = 0; checkFilm(); } : replayFilm },
@@ -475,13 +554,14 @@
   }
 
   function viewR1Reveal(animate) {
-    var question = q("q1"), res = view.results.q1;
+    var question = q("q1"), res = view.results.q1, ml = mineLine(question, res);
+    if (animate) celebrate("r1", ml, !!view.me.q1 && view.me.q1 === res.expected, false);
     return h("section", { "class": "card" },
       h("p", { "class": "label" }, "Prüfbericht · Runde 1"),
       h("h2", { "class": "small" }, question.text),
       bars(question, res, view.me.q1, animate),
       h("p", { "class": "explain" }, res.explain),
-      mineLine(question, res),
+      ml,
       h("p", { "class": "small-note" }, "Gleich folgt Auftrag 2. " + view.hinweis));
   }
 
@@ -527,6 +607,8 @@
   // ------------------------------------------------------------ Beleg, eigene Spur, Raum
   function receipt() {
     var s = view.summary || { correct: 0, answered: 0, total: 4 };
+    var fresh = printedFor !== epoch;
+    printedFor = epoch;
     var lines = (view.questions || []).map(function (qq) {
       var res = view.results[qq.id], m = view.me[qq.id];
       var ok = m && res && m === res.expected;
@@ -534,19 +616,32 @@
         h("span", { "class": "lead" }, qq.round === 1 ? "Runde 1" : qq.label),
         h("span", { "class": "fill-dots" }),
         h("span", { "class": "val" }, m ? optLabel(qq, m) : "–"),
-        h("span", { "class": "mark " + (m ? (ok ? "ok" : "no") : "none") }, m ? (ok ? "✓" : "✗") : "·"));
+        h("span", { "class": "mark " + (m ? (ok ? "ok" : "no") : "none"), "aria-label": m ? (ok ? "passend" : "nicht passend") : "keine Antwort" },
+          m ? icon(ok ? "check" : "x") : "·"));
     });
-    return h("section", { "class": "receipt", "aria-label": "Ihre Bilanz" },
+    var big = h("span", { "class": "big num" }, s.correct + " / " + s.total);
+    if (fresh && s.correct > 0) {
+      big.textContent = "0 / " + s.total;
+      var n = 0;
+      setTimeout(function tick() {
+        n += 1; big.textContent = n + " / " + s.total; FX.bump(big);
+        if (n < s.correct) setTimeout(tick, 220);
+      }, 1300);
+    }
+    var rc = h("section", { "class": "receipt" + (fresh ? "" : " no-print"), "aria-label": "Ihre Bilanz" },
       h("div", { "class": "rc-head" }, PM.wing(), h("div", null, h("div", { "class": "rc-title" }, "BELEG"), h("div", { "class": "rc-sub" }, "Ihr Controlling-Bericht"))),
-      h("div", { "class": "rc-meta" }, h("span", null, "Team-Nr. " + pad3(view.nr)), h("span", null, PM.fmtTime(view.cueAt && view.cueAt[5]))),
+      h("div", { "class": "rc-meta" }, "Team-Nr. " + pad3(view.nr) + " · " + PM.fmtTime(view.cueAt && view.cueAt[5])),
       h("hr", { "class": "rc-sep" }),
       lines,
       h("hr", { "class": "rc-sep" }),
-      h("div", { "class": "rc-sum" }, h("span", null, "Ihre Bilanz"), h("span", { "class": "big num" }, s.correct + " / " + s.total)),
+      h("div", { "class": "rc-sum" }, h("span", null, "Ihre Bilanz"), big),
       h("p", { "class": "rc-note" }, s.answered ? "Sie lagen bei " + s.correct + " von " + s.total + " richtig. „Richtig“ heißt: so, wie es die Arbeit nahelegt (Tabelle 1 und die drei Prüffragen)."
         : "Sie haben nicht mitgetippt – kein Problem."),
       h("div", { "class": "rc-code" }, PM.barcode(token + "beleg"), h("span", null, "PM-" + pad3(view.nr) + "-BILANZ")),
-      h("p", { "class": "rc-thanks" }, "Danke fürs Mitcontrollen."));
+      h("p", { "class": "rc-thanks" }, "Danke fürs Mitcontrollen."),
+      s.answered ? h("div", { "class": "rc-seal", "aria-hidden": "true" }, h("span", null, "GEPRÜFT"), h("b", null, s.correct + "/" + s.total), h("span", null, "BILANZ")) : null);
+    if (fresh) celebrate("bilanz", rc, s.correct > 0, s.answered > 0 && s.correct === s.total);
+    return h("div", { "class": "print-wrap" }, h("div", { "class": "printer", "aria-hidden": "true" }, h("span", { "class": "led" })), rc);
   }
 
   function spurUnlockAt() {
@@ -577,13 +672,15 @@
               (at ? " Etwa ab " + PM.fmtTime(at, false) + " Uhr." : "")))));
     }
     if (!sp) return null;
-    var rows = sp.events.map(function (e) {
+    var rows = sp.events.map(function (e, i) {
       var d = EV[e.a] || [e.a, ""], sub = d[1];
       var qq = e.c ? q(e.a) : null;
       if (qq) sub = optLabel(qq, e.c) + (e.chg ? " · " + e.chg + "× umentschieden" : "");
       var sys = e.a === "r1-open" || e.a === "r2-open";
-      return h("tr", { "class": sys ? "sys" : "" }, h("td", { "class": "t" }, PM.fmtTime(e.t)),
+      var tr = h("tr", { "class": sys ? "sys" : "" }, h("td", { "class": "t" }, PM.fmtTime(e.t)),
         h("td", { "class": "a" }, h("b", null, d[0]), sub ? h("small", null, sub) : null));
+      tr.style.animationDelay = (0.08 * i).toFixed(2) + "s";
+      return tr;
     });
     var work = sp.bearbeitung, total = sp.durchlauf, wait = Math.max(0, total - work);
     var share = total ? Math.max(1.5, Math.min(100, work / total * 100)) : 0;
@@ -603,6 +700,7 @@
         : "Bearbeitung = Zeit von der Öffnung einer Runde bis zu Ihrer letzten Entscheidung; der Rest ist Wartezeit."));
   }
 
+  function toks(n) { return n > 0 ? [h("span", { "class": "tok", "aria-hidden": "true" }), h("span", { "class": "tok", "aria-hidden": "true" })] : null; }
   function raumCard() {
     var r = view.raum;
     if (!r || !spurOpen()) return h("div", { "class": "raum-slot" });
@@ -614,11 +712,13 @@
       h("h2", { "class": "small" }, "So sieht das Ereignisprotokoll dieses Vortrags aus"),
       h("div", { "class": "pmap" },
         h("div", { "class": "pnode start" }, h("span", null, "Beitritt"), h("b", null, String(r.team))),
-        h("div", { "class": "pedge" + (r.r1 ? " thick" : "") }, h("b", null, r.r1 + " "), "weiter zu Runde 1"),
+        h("div", { "class": "pedge" + (r.r1 ? " thick" : "") }, toks(r.r1), h("b", null, r.r1 + " "), "weiter zu Runde 1"),
         h("div", { "class": "pnode" }, h("span", null, "Runde 1 gebucht"), h("b", null, String(r.r1))),
-        h("div", { "class": "pedge" }, "Median bis zur Stimme: ", h("b", null, PM.fmtDur(r.median_r1)), r.umentschieden.r1 ? " · " + r.umentschieden.r1 + "× umentschieden" : ""),
+        h("div", { "class": "pedge" + (r.r2all ? " thick" : "") }, toks(r.r2all), "Median bis zur Stimme: ", h("b", null, PM.fmtDur(r.median_r1)),
+          r.umentschieden.r1 ? " · " + r.umentschieden.r1 + "× umentschieden" : ""),
         h("div", { "class": "pnode" }, h("span", null, "Runde 2 komplett"), h("b", null, String(r.r2all))),
-        h("div", { "class": "pedge" }, "Median bis zur dritten Entscheidung: ", h("b", null, PM.fmtDur(r.median_r2)), r.umentschieden.r2 ? " · " + r.umentschieden.r2 + "× umentschieden" : ""),
+        h("div", { "class": "pedge" + (r.r2all ? " thick" : "") }, toks(r.r2all), "Median bis zur dritten Entscheidung: ", h("b", null, PM.fmtDur(r.median_r2)),
+          r.umentschieden.r2 ? " · " + r.umentschieden.r2 + "× umentschieden" : ""),
         h("div", { "class": "pnode end" }, h("span", null, "Bilanz"), h("b", null, String(r.team)))),
       h("div", { "class": "variants" }, h("p", { "class": "label plain" }, "Varianten"),
         vrows.map(function (x) {
@@ -680,6 +780,23 @@
     if (p === null) nowNr = null;
     return { p: p, states: states, nowNr: nowNr };
   }
+  // Fahrplan-Leiste oben (fünf Abschnitte, füllt sich mit dem Vortrag)
+  function updateStory() {
+    if (!view || !view.verlauf || !story) return;
+    var v = view.verlauf, p = planPos(), secs = v.sections || [];
+    if (story.children.length !== secs.length) {
+      story.textContent = "";
+      secs.forEach(function (s) { story.appendChild(h("i", { title: s.name }, h("b"))); });
+    }
+    var start = 0;
+    secs.forEach(function (s, i) {
+      var end = s.ende || v.gesamt, seg = story.children[i];
+      var f = p === null ? 0 : Math.max(0, Math.min(1, (p - start) / Math.max(1, end - start)));
+      seg.firstChild.style.transform = "scaleX(" + f.toFixed(3) + ")";
+      seg.classList.toggle("now", f > 0 && f < 1);
+      start = end;
+    });
+  }
   function updateVerlaufDot() {
     if (!view || !view.verlauf) return;
     var m = verlaufModel(), visible = 0;
@@ -727,7 +844,7 @@
           if (n) meta = h("p", { "class": "tl-meta" }, "Sie haben ", h("b", null, n + " von 3"), " Befunden entschieden");
         }
         if (!meta && isCur) meta = h("p", { "class": "tl-meta" }, "gerade dran");
-        list.appendChild(h("div", { "class": "tl-item " + (isCur ? "now" : "done") + (animate ? "" : "") },
+        list.appendChild(h("div", { "class": "tl-item " + (isCur ? "now" : "done") },
           h("span", { "class": "tl-dot" }, isCur ? null : icon("check")),
           h("div", null, h("p", { "class": "tl-title" }, it.titel), meta)));
       });
@@ -747,9 +864,11 @@
     return n;
   }
 
-  // Zeitabhängige Teile (Verlauf, Freischaltung der Spur) regelmäßig prüfen – nur neu zeichnen, wenn sich etwas ändert
+  // Zeitabhängige Teile (Verlauf, Fahrplan-Leiste, Freischaltung der Spur) regelmäßig prüfen – nur neu zeichnen, wenn sich etwas ändert
   setInterval(function () {
-    if (!view || filmCtl.on) return;
+    if (!view) return;
+    updateStory();
+    if (filmCtl.on) return;
     if (tab === "verlauf") {
       var m = verlaufModel();
       var sig = JSON.stringify([m.nowNr, m.states, view.verlauf.items.length]);

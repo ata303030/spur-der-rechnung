@@ -488,6 +488,7 @@ def test_qr_codes():
         assert val == srv.url("/").rstrip("/"), val
         srv.goto(CUE["r1-open"])
         expect(sp.locator(".late svg")).to_be_visible(timeout=5000)
+        expect(sp.locator(".fx-takeover")).to_have_count(0, timeout=6000)   # gelbe Einblendung zum Rundenstart ist vorbei
         png = sp.locator(".late .qr").screenshot()
         img = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR)
         img = cv2.copyMakeBorder(cv2.resize(img, None, fx=3, fy=3, interpolation=cv2.INTER_NEAREST), 40, 40, 40, 40, cv2.BORDER_CONSTANT, value=(255, 255, 255))
@@ -580,7 +581,7 @@ def test_layout_handy_groessen():
                   });
                   return { sw: de.scrollWidth, iw: window.innerWidth, bad };
                 }""")
-                assert m["sw"] <= m["iw"], (tag, w, m)
+                assert m["sw"] <= m["iw"] and m["iw"] == w, (tag, w, m)   # nichts verbreitert das Layout (auch keine Effekte)
                 assert not m["bad"], (tag, w, m["bad"])
                 pg.screenshot(path=os.path.join(SHOTS, f"handy_{w}px_{tag}.png"), full_page=True)
                 if tab:

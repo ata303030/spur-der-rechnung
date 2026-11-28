@@ -6,17 +6,19 @@
 <meta name="robots" content="noindex">
 <title>Bühne · Process Mining im Controlling</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/InterDisplay-ExtraBold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/cockpit.css">
 <link rel="stylesheet" href="/stage.css">
 </head>
 <body class="stage-body">
 <div id="canvas" class="canvas">
+  <canvas id="st-flow" class="st-flow" width="1920" height="1080" aria-hidden="true"></canvas>
   <header class="st-head">
     <svg class="wing" viewBox="0 0 12191695 6858000" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2213077 L4287819 4080510 L12191695 1394917 L12191695 6858000 L7471071 6858000 L4175656 6235294 L1592235 6858000 L0 6858000 Z" fill="#FDC300"/></svg>
     <div class="st-title"><span class="k" id="st-kicker">Live · Controlling-Team</span><span class="t">Process Mining im Controlling</span></div>
     <div class="st-head-r">
-      <span class="st-team"><span class="live-dot"></span><b id="st-team">0</b> im Team</span>
-      <img class="st-logo" src="/hspf-logo-hell.png" alt="Hochschule Pforzheim">
+      <span class="st-team" id="st-teampill"><span class="live-dot"></span><b id="st-team">0</b> im Team</span>
+      <img class="st-logo" src="/hspf-logo.png" alt="Hochschule Pforzheim">
     </div>
   </header>
   <main id="st-body" class="st-body"></main>
@@ -43,6 +45,7 @@
 </div>
 <script src="/qr.js"></script>
 <script src="/common.js"></script>
+<script src="/fx.js"></script>
 <script src="/stage.js"></script>
 </body>
 </html>

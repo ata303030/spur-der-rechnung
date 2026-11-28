@@ -97,6 +97,17 @@
     return s;
   }
 
+  /* Sicherheitsdruck (Guilloche) für den Ausweis: feine Wellenlinien, nur Dekoration */
+  function guilloche(cls) {
+    var s = svgEl("svg", { viewBox: "0 0 400 260", preserveAspectRatio: "none", "class": cls || "badge-guilloche", "aria-hidden": "true" });
+    for (var i = 0; i < 22; i++) {
+      var y0 = 8 + i * 11.5, amp = 7 + (i % 5) * 1.6, f = 0.021 + (i % 3) * 0.004, ph = i * 0.55, d = [];
+      for (var x = 0; x <= 400; x += 8) d.push((x ? "L" : "M") + x + " " + (y0 + amp * Math.sin(x * f + ph) + 3 * Math.sin(x * 0.07 + i)).toFixed(1));
+      s.appendChild(svgEl("path", { d: d.join(" ") }));
+    }
+    return s;
+  }
+
   function fetchJson(url, opts, timeoutMs) {
     opts = opts || {};
     var ctrl = new AbortController();
@@ -184,7 +195,7 @@
   }
 
   root.PM = {
-    h: h, svgEl: svgEl, wing: wing, icon: icon, qrSvg: qrSvg, barcode: barcode, fetchJson: fetchJson, store: store,
+    h: h, svgEl: svgEl, wing: wing, icon: icon, qrSvg: qrSvg, barcode: barcode, guilloche: guilloche, fetchJson: fetchJson, store: store,
     randomToken: randomToken, pct: pct, clock: clock, fmtTime: fmtTime, fmtDur: fmtDur, countUp: countUp, two: two
   };
 })(window);

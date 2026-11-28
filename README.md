@@ -9,10 +9,17 @@ die eigene „Spur“ jedes Handys. Sie braucht nur Node.js – keine Pakete, ke
 | Bühne | `…/stage` | Läuft in Chrome im Vollbild neben PowerPoint auf dem Beamer |
 | Desk | `…/desk` | Reserve-Steuerung auf deinem Handy, Zähler, „Alle Antworten löschen“ |
 
-**Was die Handys zeigen:** einen Team-Ausweis mit Nummer („Einstempeln“), den Film als zweiten Bildschirm (das
-Ereignisprotokoll schreibt sich synchron zur Leinwand mit), die zwei Runden zum Antippen („gebucht“), unter
-„Verlauf“ den Fahrplan des Vortrags mit den Kernaussagen, die Bilanz als Beleg und zum Fazit die eigene Spur durch den
-Vortrag – ein Ereignisprotokoll wie im Film, mit Bearbeitungs- und Wartezeit.
+**Was die Handys zeigen:** einen gelben Team-Ausweis mit Nummer und Stempelfeld („Einstempeln“), den Film als zweiten
+Bildschirm (das Ereignisprotokoll schreibt sich synchron zur Leinwand mit), die zwei Runden zum Antippen („gebucht“),
+oben immer eine Fahrplan-Leiste und unter „Verlauf“ die Kernaussagen, die Bilanz als Beleg aus dem Drucker und zum Fazit
+die eigene Spur durch den Vortrag – ein Ereignisprotokoll wie im Film, mit Bearbeitungs- und Wartezeit.
+
+**Effekte (helles Design wie die Folien):** Beim Öffnen einer Runde werden Leinwand und alle Handys gleichzeitig für etwa
+2 Sekunden gelb („Auftrag 1“). Jede Stimme fliegt auf der Leinwand als Punkt in den Zähler, ein Live-Ereignisprotokoll
+läuft mit (nur Uhrzeit und laufende Nummer, keine Wahl). Neue Handys fliegen vom QR-Code in die Team-Wand. Bei der
+Auflösung wachsen die Balken nach kurzer Spannung, die passende Antwort bekommt Stempel und Konfetti. Auf der
+Prozesslandkarte des Raums laufen Token über die Kanten. Im Hintergrund der Bühne fließt ruhig ein Prozessnetz.
+Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht alles ohne Effekte.
 
 Ergebnisse verlassen den Server erst bei der Auflösung (Blind-Modus). Vorher zeigen Bühne und Desk nur, **wie viele**
 abgestimmt haben. Auch die Kernaussagen im „Verlauf“, die eine Lösung verraten würden, schickt der Server erst nach der Auflösung.
@@ -23,7 +30,8 @@ abgestimmt haben. Auch die Kernaussagen im „Verlauf“, die eine Lösung verra
 
 ### Schritt A – GitHub
 1. Auf github.com anmelden. Oben rechts **+** → **New repository**.
-2. Name: `spur-der-rechnung`. Sichtbarkeit: **Private** genügt. **Create repository**.
+2. Name: `spur-der-rechnung`. Sichtbarkeit: **Public** (Render liest das Repository dann ohne Konto-Verknüpfung;
+   es enthält nur den Code der Website – keine Arbeit, keinen Sprechtext). **Create repository**.
 3. Auf der leeren Seite auf den Link **uploading an existing file** klicken (oder **Add file → Upload files**).
 4. Den entpackten Ordner auf dem Mac öffnen, **alle** Dateien und Ordner markieren (Cmd+A) und in das Browserfenster ziehen.
    Wichtig: Ordner nur per Ziehen hochladen – im Auswahldialog lassen sich keine Ordner wählen.
@@ -32,8 +40,8 @@ abgestimmt haben. Auch die Kernaussagen im „Verlauf“, die eine Lösung verra
 
 ### Schritt B – Render (neuer Dienst, die alte Seite bleibt unverändert)
 1. Auf render.com mit GitHub anmelden.
-2. **New → Web Service** → **Build and deploy from a Git repository** (falls gefragt) → das Repository `spur-der-rechnung` wählen.
-   Sieht Render das Repository nicht: **Configure account** klicken und Render den Zugriff auf genau dieses Repository erlauben.
+2. **New → Web Service** → Reiter **Public Git Repository** → Adresse `https://github.com/DEIN-NAME/spur-der-rechnung`
+   eintragen → **Connect**. (Nicht das alte Repository aus der Liste wählen.)
 3. Einstellungen:
    - **Name:** `spur-der-rechnung` (genau so – daraus wird die Adresse `spur-der-rechnung.onrender.com`)
    - **Region:** Frankfurt (EU Central)
@@ -85,11 +93,11 @@ nach dem Film nicht schon Runde 1.
 |---|---|---|
 | 0 | QR-Code, Team-Wand (jedes Feld ein Handy) | Team-Ausweis, „Einstempeln“ |
 | 1 | 3 s Countdown, dann Film (25 s) | Countdown, dann Film als zweiter Bildschirm |
-| 2 | Runde 1 offen, Eingangszähler, Stoppuhr | Auftrag 1: Beleg 4711, 16 € / 1.168 € / 0 € |
-| 3 | Prüfbericht Runde 1 (Balken wachsen) | Ergebnis, eigene Wahl |
-| 4 | Runde 2 offen, „fertig“-Zähler | Auftrag 2: Befunde I–III |
-| 5 | Prüfbericht Runde 2 + Team-Bilanz | Beleg mit persönlicher Bilanz („3 / 4“) |
-| 6 | Ereignisprotokoll des Raums (optional, Fragerunde) | eigene Spur + Prozesslandkarte des Raums |
+| 2 | 2 s gelbe Einblendung, dann Runde 1: Zähler mit einfliegenden Stimmen, Live-Ereignisprotokoll, Stoppuhr | 2 s gelb, dann Auftrag 1: Beleg 4711, 16 € / 1.168 € / 0 € |
+| 3 | Prüfbericht Runde 1 (Spannung, Balken wachsen, Stempel, Rechnung groß) | Ergebnis, eigene Wahl (bei Treffer Konfetti) |
+| 4 | 2 s gelbe Einblendung, dann Runde 2 mit „fertig“-Zähler | 2 s gelb, dann Auftrag 2: Befunde I–III |
+| 5 | Prüfbericht Runde 2 + Team-Bilanz | Beleg aus dem Drucker mit persönlicher Bilanz („3 / 4“) und Prüfsiegel |
+| 6 | Ereignisprotokoll des Raums mit laufenden Token (optional, Fragerunde) | eigene Spur + Prozesslandkarte des Raums |
 
 „Ihre Spur“ schaltet sich auf den Handys auch ohne Cue 6 von selbst frei, sobald laut Zeitplan das Fazit erreicht ist.
 
@@ -112,8 +120,10 @@ nach dem Film nicht schon Runde 1.
 - **Gespeicherter Zustand:** Stimmen werden in `data/state.json` gesichert und überstehen einen Neustart des Programms.
   Ein **Update** auf Render (neuer Deploy) oder das Aufwachen aus dem Schlafmodus startet mit **leerem** Zustand – vor
   dem Vortrag sowieso gewollt.
-- **Updates:** geänderte Dateien auf GitHub hochladen (Add file → Upload files → Commit). Render veröffentlicht das von
-  selbst. Danach den Desk prüfen („Cue 0 von 6“).
+- **Updates:** auf GitHub im Repository **Add file → Upload files**, den Inhalt des neuen Ordners hineinziehen (gleiche
+  Namen werden ersetzt) → **Commit changes**. Dann bei Render im Dienst oben rechts **Manual Deploy → Deploy latest commit**
+  (bei der Verbindung über „Public Git Repository“ veröffentlicht Render nicht von selbst). Warten bis „Deploy succeeded“,
+  danach den Desk prüfen („Cue 0 von 6“) und die Bühne einmal neu laden.
 - **Schlüssel vergessen:** Render → dein Dienst → **Environment** → `ADMIN_KEY` ansehen oder ändern (danach startet der Dienst neu).
 
 ## 4. Datenschutz
@@ -130,9 +140,11 @@ nach dem Film nicht schon Runde 1.
 - Lokal starten: `ADMIN_KEY=test node server.js` → `http://localhost:3000`
 - Umgebungsvariablen: `ADMIN_KEY` (Pflicht), `PORT`, `MAX_DEVICES` (Standard 400), `DATA_FILE`.
 - Dateien: `public/filmphone.js` (Handy-Film, gezeichnet), `public/media/film.mp4` (Leinwand-Film), `public/phone.js`,
-  `public/stage.js`, `public/desk.js`, `cues.json` (Fragen, Cues, Verlauf – erzeugt aus derselben Textquelle wie
-  Folien, Ablaufplan und Sprechtext-PDF).
+  `public/stage.js`, `public/desk.js`, `public/fx.js` (Effekte: Konfetti, Token-Flüge, Einblendung, Zählwerk,
+  Prozessfluss – rein dekorativ, ohne fremde Bibliotheken), `cues.json` (Fragen, Cues, Verlauf – erzeugt aus derselben
+  Textquelle wie Folien, Ablaufplan und Sprechtext-PDF).
 - Tests: `python3 tests/test_live.py` (braucht Python mit Playwright und Chromium; optional OpenCV für den QR-Test).
   17 Tests: Zählen, Blind-Modus mit gesperrtem Verlauf, doppelte Stimmen und Umentscheiden, Rechte, Reset, Neustart,
   Verbindungsabbruch, Geräte-Limit, 400 Geräte, Beleg, eigene Spur und Raum, Film gleichzeitig auf Bühne und zwei Handys,
-  Tastatur und Film-Schutz, QR-Codes, keine externen Anfragen/Cookies, Verlauf, Layout bei 320/360/390/430 px.
+  Tastatur und Film-Schutz, QR-Codes, keine externen Anfragen/Cookies, Verlauf, Layout bei 320/360/390/430 px
+  (auch während der Effekte wird nichts breiter als der Bildschirm).

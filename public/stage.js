@@ -1,11 +1,12 @@
-/* Bühne (Beamer): Lobby mit Team-Wand, Countdown + Film synchron zu den Handys, Live-Runden, Prüfberichte,
-   Ereignisprotokoll des Raums. Steuerung: → / Leertaste / Bild↓ / Enter weiter, ← zurück, Ziffern + Enter springen,
-   F Vollbild, K Schlüssel, R Film neu starten. */
+/* Bühne (Beamer): Lobby mit Team-Wand, Countdown + Film synchron zu den Handys, Live-Runden mit Einblendung,
+   fliegenden Stimmen und Live-Ereignisprotokoll, Prüfberichte, Prozesslandkarte des Raums mit laufenden Token.
+   Steuerung: → / Leertaste / Bild↓ / Enter weiter, ← zurück, Ziffern + Enter springen, F Vollbild, K Schlüssel, R Film neu starten. */
 (function () {
   "use strict";
   var h = PM.h, icon = PM.icon;
   var $ = function (id) { return document.getElementById(id); };
-  var canvas = $("canvas"), body = $("st-body"), foot = $("st-foot"), cueEl = $("st-cue"), nextEl = $("st-next"), hostEl = $("st-host"), teamEl = $("st-team");
+  var canvas = $("canvas"), body = $("st-body"), foot = $("st-foot"), cueEl = $("st-cue"), nextEl = $("st-next"), hostEl = $("st-host");
+  var teamEl = $("st-team"), teamPill = $("st-teampill");
   var filmEl = $("st-film"), video = $("st-video"), cdEl = $("st-cd"), flashEl = $("st-flash");
   var keyModal = $("keymodal"), keyForm = $("keyform"), keyInput = $("keyinput"), keyErr = $("keyerr");
   var ss = PM.store("session");
@@ -14,12 +15,14 @@
   var view = null, sv = 0, lastKey = "", wallOn = 0, confirmUntil = 0;
   var DUR = 25, END_HOLD = 4;
   var HOST = location.host, URL_TEXT = location.origin;
+  var flow = FX.flow($("st-flow"));
   hostEl.textContent = HOST;
 
   function fit() {
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
     canvas.style.transform = "translate(" + ((window.innerWidth - 1920 * s) / 2).toFixed(1) + "px," + ((window.innerHeight - 1080 * s) / 2).toFixed(1) + "px) scale(" + s.toFixed(5) + ")";
   }
+  function scale() { return canvas.getBoundingClientRect().width / 1920 || 1; }
   window.addEventListener("resize", fit);
   fit();
 
@@ -58,12 +61,57 @@
   }
 
   function apply(d) {
+    var prev = view;
+    var sameEpoch = prev && prev.epoch === d.epoch;
     view = d; sv = d.sv;
     PM.clock.hint(d.now);
     teamEl.textContent = String(d.devices);
+    if (sameEpoch && d.devices > prev.devices) FX.bump(teamPill);
+    var cueChanged = !prev || !sameEpoch || prev.cue.id !== d.cue.id;
     render();
+    if (prev && sameEpoch && !cueChanged) liveEffects(prev, d);
+    if (prev && cueChanged && (d.cue.id === "r1-open" || d.cue.id === "r2-open")) roundIntro();
     updateFooter();
     filmTick();
+  }
+
+  // Rundenstart: die ganze Leinwand wird gelb – gleichzeitig mit allen Handys
+  function roundIntro() {
+    var at = view.cueAt && view.cueAt[view.cue.nr];
+    if (!at || PM.clock.now() - at > 8000) return;
+    var r1 = view.cue.id === "r1-open", t = view.titles || {};
+    FX.takeover({ host: canvas, big: true, kicker: r1 ? "Auftrag 1 von 2" : "Auftrag 2 von 2", bigText: r1 ? "1" : "2",
+      title: r1 ? (t.r1 || "Was kostet dieser Fall?") : (t.r2 || "Handeln, erst prüfen oder Modell anpassen?"),
+      sub: r1 ? "Jetzt auf dem Handy tippen – anonym, nur eine Antwort" : "Drei Befunde – für jeden einzeln entscheiden" });
+  }
+
+  // Neue Geräte und Stimmen fliegen als Token ein
+  function bottomPoint() {
+    var r = canvas.getBoundingClientRect();
+    return { x: r.left + r.width * (0.08 + Math.random() * 0.6), y: r.bottom + 10 };
+  }
+  function liveEffects(a, b) {
+    var s = scale();
+    if (b.cue.id === "lobby" || b.cue.id === "film") return;           // Lobby: siehe patchWall
+    if (b.cue.id === "r1-open") {
+      var dn = b.votes.q1 - a.votes.q1;
+      if (dn > 0) {
+        var g = $("g-ring");
+        if (g) for (var i = 0; i < Math.min(dn, 16); i++) {
+          FX.fly(bottomPoint(), FX.center(g), { delay: i * 0.07, dur: 0.85 + Math.random() * 0.3, r: 9 * s, bend: (Math.random() - 0.5) * 0.5,
+            done: function () { FX.bump($("g-n")); } });
+        }
+        addTicks(a.votes.q1, b.votes.q1, "Stimme eingegangen");
+      }
+    } else if (b.cue.id === "r2-open") {
+      R2ids().forEach(function (id) {
+        var dq = b.votes[id] - a.votes[id], card = $("find-" + id);
+        if (dq > 0 && card) for (var j = 0; j < Math.min(dq, 8); j++) {
+          FX.fly(bottomPoint(), FX.center(card), { delay: j * 0.08, dur: 0.9, r: 8 * s, bend: (Math.random() - 0.5) * 0.4,
+            done: function () { FX.bump($("c-" + id)); } });
+        }
+      });
+    }
   }
 
   // ------------------------------------------------------------ Steuerung
@@ -169,9 +217,9 @@
   // ------------------------------------------------------------ Film + Countdown
   var cdNum = null, cdArc = null, cdPhones = [], CDC = 2 * Math.PI * 200;
   (function buildCountdown() {
-    cdArc = PM.svgEl("circle", { cx: 220, cy: 220, r: 200, fill: "none", stroke: "#FDC300", "stroke-width": "16", "stroke-linecap": "round",
+    cdArc = PM.svgEl("circle", { cx: 220, cy: 220, r: 200, fill: "none", stroke: "#FDC300", "stroke-width": "18", "stroke-linecap": "round",
       "stroke-dasharray": CDC.toFixed(1), "stroke-dashoffset": "0" });
-    var svg = PM.svgEl("svg", { viewBox: "0 0 440 440" }, PM.svgEl("circle", { cx: 220, cy: 220, r: 200, fill: "none", stroke: "#2B2C23", "stroke-width": "16" }), cdArc);
+    var svg = PM.svgEl("svg", { viewBox: "0 0 440 440" }, PM.svgEl("circle", { cx: 220, cy: 220, r: 200, fill: "#FFFFFF", stroke: "#E7E4D8", "stroke-width": "18" }), cdArc);
     cdNum = h("div", { "class": "num" }, "3");
     var phones = h("div", { "class": "phones", "aria-hidden": "true" });
     for (var i = 0; i < 9; i++) { var p = h("i"); cdPhones.push(p); phones.appendChild(p); }
@@ -186,28 +234,33 @@
     if (!view || view.cue.id !== "film" || !view.filmAt) {
       cdEl.classList.add("hidden"); filmEl.classList.add("hidden"); canvas.classList.remove("filming");
       if (!video.paused) video.pause();
+      flow.active(true);
       return;
     }
     var t = (PM.clock.now() - view.filmAt) / 1000;
     if (t < 0) {
       cdEl.classList.remove("hidden"); filmEl.classList.remove("hidden"); filmEl.classList.remove("ended"); canvas.classList.add("filming");
+      flow.active(false);
       if (!video.paused) video.pause();
       if (video.currentTime > 0.05) { try { video.currentTime = 0; } catch (e) { /* egal */ } }
       var n = Math.min(3, Math.ceil(-t)), frac = (-t) - Math.floor(-t);
-      if (cdNum.textContent !== String(n)) cdNum.textContent = String(n);
+      if (cdNum.textContent !== String(n)) { cdNum.textContent = String(n); FX.bump(cdNum); }
       cdArc.setAttribute("stroke-dashoffset", (CDC * (1 - frac)).toFixed(1));
       var lit = Math.round((1 - (-t) / 3) * cdPhones.length);
       cdPhones.forEach(function (p, i) { p.classList.toggle("on", i < lit); });
     } else if (t < DUR) {
       cdEl.classList.add("hidden"); filmEl.classList.remove("hidden"); filmEl.classList.remove("ended"); canvas.classList.add("filming");
+      flow.active(false);
       if (video.paused) { try { video.currentTime = t; } catch (e) { /* egal */ } var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
       else if (Math.abs(video.currentTime - t) > 0.35) { try { video.currentTime = t; } catch (e) { /* egal */ } }
     } else if (t < DUR + END_HOLD) {
       cdEl.classList.add("hidden"); filmEl.classList.remove("hidden"); filmEl.classList.add("ended"); canvas.classList.add("filming");
+      flow.active(false);
       if (!video.paused) video.pause();
       if (video.currentTime < DUR - 0.2) { try { video.currentTime = DUR - 0.05; } catch (e) { /* egal */ } }
     } else {
       cdEl.classList.add("hidden"); filmEl.classList.add("hidden"); canvas.classList.remove("filming");
+      flow.active(true);
       if (!video.paused) video.pause();
       if (lastKey.indexOf("film:pre") === 0 || lastKey.indexOf("film:run") === 0) render();
       updateFooter();
@@ -238,35 +291,64 @@
     return w;
   }
   function gauge(n, total, caption) {
-    var r = 150, C = 2 * Math.PI * r, frac = total ? Math.min(1, n / total) : 0;
-    var arc = PM.svgEl("circle", { cx: 165, cy: 165, r: r, fill: "none", stroke: "#FDC300", "stroke-width": "18", "stroke-linecap": "round",
+    var r = 120, C = 2 * Math.PI * r, frac = total ? Math.min(1, n / total) : 0;
+    var arc = PM.svgEl("circle", { cx: 135, cy: 135, r: r, fill: "none", stroke: "#FDC300", "stroke-width": "20", "stroke-linecap": "round",
       "class": "arc", id: "g-arc", "stroke-dasharray": C.toFixed(1), "stroke-dashoffset": (C * (1 - frac)).toFixed(1) });
-    var svg = PM.svgEl("svg", { viewBox: "0 0 330 330" }, PM.svgEl("circle", { cx: 165, cy: 165, r: r, fill: "none", stroke: "#2B2C23", "stroke-width": "18" }), arc);
+    var svg = PM.svgEl("svg", { viewBox: "0 0 270 270" }, PM.svgEl("circle", { cx: 135, cy: 135, r: r, fill: "#FFFFFF", stroke: "#EEEBE2", "stroke-width": "20" }), arc);
     return h("div", { "class": "st-panel gauge" },
-      h("div", { "class": "ring" }, svg, h("div", { "class": "mid" }, h("span", { "class": "n", id: "g-n" }, String(n)), h("span", { "class": "of", id: "g-of" }, "von " + total + " im Team"))),
+      h("div", { "class": "timer" }, icon("clock"), h("span", { id: "timer-v" }, "0:00")),
+      h("div", { "class": "ring", id: "g-ring" }, svg, h("div", { "class": "mid" }, h("span", { "class": "n", id: "g-n" }, String(n)), h("span", { "class": "of", id: "g-of" }, "von " + total + " im Team"))),
       h("div", { "class": "cap" }, caption));
   }
   function setGauge(n, total) {
     var arc = $("g-arc"), nn = $("g-n"), of = $("g-of");
     if (!arc) return;
-    var C = 2 * Math.PI * 150, frac = total ? Math.min(1, n / total) : 0;
+    var C = 2 * Math.PI * 120, frac = total ? Math.min(1, n / total) : 0;
     arc.setAttribute("stroke-dashoffset", (C * (1 - frac)).toFixed(1));
     nn.textContent = String(n); of.textContent = "von " + total + " im Team";
   }
+  // Live-Ereignisprotokoll der Runde (nur Zähler und Uhrzeit, keine Wahl, keine Team-Nummer)
+  function ticker(n) {
+    var rows = h("div", { "class": "ticker-rows", id: "ticker-rows" });
+    var shown = Math.min(n, 4);
+    if (!n) rows.appendChild(h("p", { "class": "tick-empty" }, "Wartet auf die erste Stimme …"));
+    for (var i = n; i > n - shown; i--) rows.appendChild(tickRow(i, "Stimme eingegangen", null, false));
+    return h("div", { "class": "st-panel ticker" }, h("p", { "class": "label" }, "Ereignisprotokoll · live"), rows);
+  }
+  function tickRow(i, text, at, fresh) {
+    return h("div", { "class": "tick" + (fresh ? " fresh" : "") }, h("span", { "class": "tt" }, at ? PM.fmtTime(at) : "–"),
+      h("span", { "class": "ta" }, text), h("span", { "class": "tn" }, "#" + i));
+  }
+  function addTicks(from, to, text) {
+    var rows = $("ticker-rows");
+    if (!rows) return;
+    var empty = rows.querySelector(".tick-empty");
+    if (empty) empty.remove();
+    var now = PM.clock.now();
+    for (var i = Math.max(from + 1, to - 3); i <= to; i++) rows.insertBefore(tickRow(i, text, now, true), rows.firstChild);
+    while (rows.children.length > 4) rows.removeChild(rows.lastChild);
+  }
   function stBars(q, res, animate, small) {
-    var wrap = h("div", { "class": "st-bars" });
+    var wrap = h("div", { "class": "st-bars" + (animate ? " suspense" : "") });
+    var start = small ? 700 : 900;
     q.options.forEach(function (o, i) {
       var n = res.counts[o.id] || 0, p = PM.pct(n, res.n), exp = o.id === res.expected;
       var fill = h("span", { "class": "fill" }), val = h("span", { "class": "val" }, (animate ? 0 : p) + " %");
+      var stamp = exp ? h("span", { "class": "st-stamp" }, small ? "✓" : "✓ im Sinne der Arbeit") : null;
       wrap.appendChild(h("div", { "class": "st-bar" + (exp ? " exp" : "") },
-        h("div", { "class": "top" }, h("span", { "class": "lab" }, o.label, exp ? h("span", { "class": "st-stamp" }, small ? "✓" : "✓ im Sinne der Arbeit") : null), val),
+        h("div", { "class": "top" }, h("span", { "class": "lab" }, o.label, stamp), val),
         h("div", { "class": "track" }, fill)));
-      if (animate) setTimeout(function () { fill.style.width = p + "%"; countTo(val, p, 1800, " %"); }, 350 + i * 380);
-      else { fill.style.transition = "none"; fill.style.width = p + "%"; }
+      if (animate) {
+        setTimeout(function () { wrap.classList.remove("suspense"); fill.style.width = p + "%"; countTo(val, p, 1800, " %"); }, start + i * 330);
+        if (exp) setTimeout(function () {
+          if (stamp.isConnected) FX.burst(stamp, { count: small ? 26 : 60, power: small ? 7 : 12, scale: scale() * (small ? 1.6 : 2), life: 2.2,
+            spread: 2.6, angle: -Math.PI / 2 });
+        }, 2750);
+      } else { fill.style.transition = "none"; fill.style.width = p + "%"; }
     });
     return wrap;
   }
-  function kicker(text, live) { return h("p", { "class": "st-kicker" }, live ? h("span", { "class": "live-dot" }) : null, text); }
+  function kicker(text, live, pill) { return h("p", { "class": "st-kicker" }, live ? h("span", { "class": "live-dot" }) : null, text, pill ? h("span", { "class": "pill" }, pill) : null); }
   function late() {
     return h("div", { "class": "st-panel late" }, h("div", { "class": "qr" }, PM.qrSvg(URL_TEXT).firstChild),
       h("p", null, h("b", null, "Noch nicht dabei?"), h("br"), "Scannen – die Runde läuft noch."));
@@ -275,13 +357,16 @@
   // ------------------------------------------------------------ Ansichten
   function vLobby(after) {
     var n = view.devices;
+    var num = h("span", { "class": "n", id: "lobby-n" });
+    FX.odometer(num, n);
     return h("div", { "class": "lobby" },
       h("div", { "class": "lobby-l" },
         kicker(after ? "Gleich · Auftrag 1 von 2" : "Gleich live · Seminar Controlling", true),
-        h("h1", { "class": "st-h1" }, after ? "Gleich sind Sie gefragt: Was kostet dieser Fall?" : "Werden Sie Teil des Controlling-Teams."),
+        after ? h("h1", { "class": "st-h1" }, "Gleich sind Sie gefragt: ", h("span", { "class": "hl" }, "Was kostet dieser Fall?"))
+          : h("h1", { "class": "st-h1" }, "Werden Sie Teil des ", h("span", { "class": "hl" }, "Controlling-Teams"), "."),
         h("p", { "class": "st-lead" }, after ? "Noch nicht im Team? Jetzt scannen – Ihr Handy meldet sich, sobald die Runde startet."
           : "QR-Code scannen – anonym, ohne Login. Gleich läuft der Film auf der Leinwand und gleichzeitig auf Ihrem Handy."),
-        h("div", { "class": "lobby-count" }, h("span", { "class": "n", id: "lobby-n" }, String(n)),
+        h("div", { "class": "lobby-count", id: "lobby-count" }, h("span", { "class": "n-wrap" }, num),
           h("span", { "class": "t" }, "im Team", h("span", null, "jedes Feld ein Handy"))),
         wall(n)),
       h("div", { "class": "lobby-r" }, qrBlock(),
@@ -292,7 +377,7 @@
     var q = Q("q1"), k = q.kontext, n = view.votes.q1, team = Math.max(view.devices, n);
     return h("div", { "class": "round" },
       h("div", { "class": "round-l" },
-        kicker("Auftrag 1 von 2 · Runde läuft", true),
+        kicker("Auftrag 1 von 2", true, "Runde läuft"),
         h("div", { "class": "st-doc" },
           h("div", { "class": "st-doc-head" }, h("b", null, "Beleg 4711"), h("span", null, q.kennzeichnung)),
           h("table", null, h("tbody", null, k.tabelle.map(function (r) { return h("tr", null, h("td", null, r[0]), h("td", null, r[1])); }))),
@@ -303,8 +388,8 @@
           return h("div", { "class": "st-opt" }, h("span", { "class": "key" }, "ABC"[i]), h("span", { "class": "lab" }, o.label));
         }))),
       h("div", { "class": "round-r" },
-        gauge(n, team, h("span", null, "Stimmen eingegangen · ", h("b", null, "Ergebnis erst bei der Auflösung"))),
-        h("div", { "class": "st-panel timer" }, icon("clock"), h("span", { id: "timer-v" }, "0:00")),
+        gauge(n, team, [h("span", null, "Stimmen eingegangen"), h("br"), h("b", null, "Ergebnis erst bei der Auflösung")]),
+        ticker(n),
         late()));
   }
 
@@ -313,7 +398,17 @@
     return h("div", { "class": "reveal" },
       h("div", null, kicker("Prüfbericht · Runde 1"), h("p", { "class": "st-h2" }, q.text), stBars(q, res, animate)),
       h("div", null, h("div", { "class": "st-explain" }, res.explain),
-        h("p", { "class": "st-meta" }, res.n + (res.n === 1 ? " Stimme · " : " Stimmen · ") + view.hinweis)));
+        h("p", { "class": "st-meta" }, res.n + (res.n === 1 ? " Stimme · " : " Stimmen · ") + view.hinweis),
+        formula(res.explain_short || res.explain, animate)));
+  }
+  // Rechnung groß zeigen, wenn die Erklärung eine enthält (z. B. „20 min × 48 €/h = 16 €“)
+  function formula(text, animate) {
+    var m = /(\d+\s*min\s*×\s*\d+\s*€\/h)\s*=\s*(\d+\s*€)/.exec(text || "");
+    if (!m) return null;
+    var el = h("div", { "class": "st-formula" }, h("div", { "class": "fk" }, "Nur Bearbeitungszeit bindet Personal"),
+      h("div", { "class": "fx" }, h("span", null, m[1]), h("span", null, "="), h("b", null, m[2])));
+    if (!animate) el.style.animation = "none";
+    return el;
   }
 
   function vR2Open() {
@@ -322,11 +417,11 @@
     var fill = h("span", { "class": "fill", id: "done-fill" });
     fill.style.width = PM.pct(view.r2done, team) + "%";
     return h("div", null,
-      kicker("Auftrag 2 von 2 · Runde läuft", true),
+      kicker("Auftrag 2 von 2", true, "Runde läuft"),
       h("p", { "class": "st-h2" }, "Was folgt aus diesen drei Befunden? Entscheiden Sie für jeden einzeln."),
       h("div", { "class": "r2" }, ids.map(function (id) {
         var q = Q(id);
-        return h("div", { "class": "find" }, h("span", { "class": "k" }, q.label + " · hypothetisch"), h("p", null, q.text),
+        return h("div", { "class": "find", id: "find-" + id }, h("span", { "class": "k" }, q.label + " · hypothetisch"), h("p", null, q.text),
           h("div", { "class": "cnt" }, h("b", { id: "c-" + id }, String(view.votes[id])), "Entscheidungen"));
       })),
       h("div", { "class": "r2-foot" },
@@ -350,8 +445,8 @@
     var d = view.bilanz || [0, 0, 0, 0, 0], max = Math.max.apply(null, d.concat([1])), total = d.reduce(function (a, b) { return a + b; }, 0);
     var histo = h("div", { "class": "histo" }, d.map(function (n, i) {
       var bar = h("div", { "class": "bar" });
-      var hgt = Math.round(n / max * 92);
-      if (animate) setTimeout(function () { bar.style.height = hgt + "px"; }, 600 + i * 120);
+      var hgt = Math.round(n / max * 86);
+      if (animate) setTimeout(function () { bar.style.height = hgt + "px"; }, 1200 + i * 140);
       else { bar.style.transition = "none"; bar.style.height = hgt + "px"; }
       return h("div", { "class": "col" + (i === 4 ? " top" : "") }, h("span", { "class": "n" }, String(n)), bar, h("span", { "class": "l" }, i + " von 4"));
     }));
@@ -363,20 +458,40 @@
   function vProto() {
     var r = view.raum || { team: 0, r1: 0, r2all: 0, r2any: 0, liveFilm: 0, variants: { "J-R1-R2": 0, "J-R1": 0, "J-R2": 0, J: 0 }, median_r1: null, median_r2: null, umentschieden: { r1: 0, r2: 0 } };
     var V = r.variants, team = Math.max(1, r.team);
-    var W = 1080, NW = 210, NY = 200, xs = [0, 290, 580, 870];
+    var W = 1080, NW = 180, NY = 200, xs = [0, 300, 600, 900];
     var both = V["J-R1-R2"], onlyR1 = V["J-R1"], onlyR2 = V["J-R2"], none = V.J;
     var nR1 = both + onlyR1, nR2 = both + onlyR2;
-    function sw(n) { return Math.max(3, Math.min(18, 3 + 15 * n / team)); }
+    var XL = "http://www.w3.org/1999/xlink";
+    function sw(n) { return Math.max(4, Math.min(20, 4 + 16 * n / team)); }
     var svg = PM.svgEl("svg", { viewBox: "0 0 " + W + " 640", "aria-hidden": "true" },
       PM.svgEl("defs", {}, PM.svgEl("marker", { id: "pm-ar", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "26", markerHeight: "26", markerUnits: "userSpaceOnUse", orient: "auto" },
-        PM.svgEl("path", { d: "M0 0 L10 5 L0 10 z", fill: "#FDC300" }))));
-    var labels = [];
+        PM.svgEl("path", { d: "M0 0 L10 5 L0 10 z", fill: "#E5AC00" }))));
+    var labels = [], eid = 0;
+    // Token laufen die Kanten entlang (wie eine Prozessanimation in Process-Mining-Werkzeugen)
+    function tokens(pathId, n, delay, thin) {
+      var k = thin ? 1 : Math.max(1, Math.min(3, Math.round(1 + 2 * n / team))), dur = thin ? 3.6 : 1.8;
+      for (var i = 0; i < k; i++) {
+        var b = (delay + 0.6 + i * dur / k).toFixed(2) + "s";
+        var c = PM.svgEl("circle", { r: thin ? "7" : "8", "class": "pm-tok" + (thin ? " thin" : ""), opacity: "0" });
+        var am = PM.svgEl("animateMotion", { dur: dur + "s", repeatCount: "indefinite", begin: b, rotate: "auto" });
+        var mp = PM.svgEl("mpath", {});
+        mp.setAttributeNS(XL, "xlink:href", "#" + pathId);
+        mp.setAttribute("href", "#" + pathId);
+        am.appendChild(mp);
+        c.appendChild(am);
+        c.appendChild(PM.svgEl("set", { attributeName: "opacity", to: thin ? "0.8" : "1", begin: b }));
+        svg.appendChild(c);
+      }
+    }
     function edge(d, n, delay, thin) {
       if (!n) return;
-      var p = PM.svgEl("path", { d: d, "class": "pm-edge pm-draw" + (thin ? " thin" : ""), "stroke-width": sw(n).toFixed(1) });
+      var id = "pm-e" + (eid += 1);
+      var p = PM.svgEl("path", { d: d, id: id, "class": "pm-edge pm-draw" + (thin ? " thin" : ""), "stroke-width": thin ? "3" : sw(n).toFixed(1) });
       if (!thin) p.setAttribute("marker-end", "url(#pm-ar)");
       p.style.animationDelay = delay + "s";
       svg.appendChild(p);
+      if (!thin) { var f = PM.svgEl("path", { d: d, "class": "pm-flow" }); f.style.animationDelay = delay + "s"; svg.appendChild(f); }
+      tokens(id, n, delay, thin);
     }
     function lab(x, y, html, delay) {
       var el = h("div", { "class": "pm-lab" }, html);
@@ -385,12 +500,12 @@
     }
     var cy = NY + 62;
     // Hauptpfad
-    edge("M" + (xs[0] + NW) + " " + cy + " L" + xs[1] + " " + cy, nR1, 0.5);
-    edge("M" + (xs[1] + NW) + " " + cy + " L" + xs[2] + " " + cy, both, 0.9);
-    edge("M" + (xs[2] + NW) + " " + cy + " L" + xs[3] + " " + cy, nR2, 1.3);
-    if (nR1) lab(xs[0] + NW + 8, cy - 52, [h("b", null, String(nR1))], 0.8);
-    if (both) lab(xs[1] + NW + 8, cy - 52, [h("b", null, String(both))], 1.2);
-    if (nR2) lab(xs[2] + NW + 8, cy - 52, [h("b", null, String(nR2))], 1.6);
+    edge("M" + (xs[0] + NW) + " " + cy + " L" + (xs[1] - 4) + " " + cy, nR1, 0.5);
+    edge("M" + (xs[1] + NW) + " " + cy + " L" + (xs[2] - 4) + " " + cy, both, 0.9);
+    edge("M" + (xs[2] + NW) + " " + cy + " L" + (xs[3] - 4) + " " + cy, nR2, 1.3);
+    if (nR1) lab(xs[0] + NW + 8, cy - 56, [h("b", null, String(nR1))], 0.8);
+    if (both) lab(xs[1] + NW + 8, cy - 56, [h("b", null, String(both))], 1.2);
+    if (nR2) lab(xs[2] + NW + 8, cy - 56, [h("b", null, String(nR2))], 1.6);
     // Umwege (unten)
     var by = NY + 124;
     if (onlyR2) { edge("M" + (xs[0] + NW / 2) + " " + by + " C" + (xs[0] + NW / 2) + " " + (by + 120) + " " + (xs[2] + NW / 2) + " " + (by + 120) + " " + (xs[2] + NW / 2) + " " + by, onlyR2, 1.6, true);
@@ -405,7 +520,7 @@
       if (!a[1]) return;
       var x0 = xs[a[0]] + 50, x1 = xs[a[0]] + NW - 50;
       edge("M" + x1 + " " + ty + " C" + (x1 + 10) + " " + (ty - 110) + " " + (x0 - 10) + " " + (ty - 110) + " " + x0 + " " + ty, Math.max(1, a[1]), 1.5, true);
-      lab(xs[a[0]] + 34, ty - 128, ["↺ ", h("b", null, a[1] + "×"), " umentschieden"], 1.8);
+      lab(xs[a[0]] + 34, ty - 132, [h("b", null, a[1] + "×"), " umentschieden"], 1.8);
     });
     function node(i, k, n, sub, key, delay) {
       var el = h("div", { "class": "pm-node" + (key ? " key" : "") }, h("div", { "class": "k" }, k), h("div", { "class": "n" }, String(n)),
@@ -452,6 +567,7 @@
     lastKey = key;
     body.textContent = "";
     var c = view.cue.id;
+    canvas.classList.toggle("quiet", c !== "lobby" && c !== "film");
     if (c === "lobby") body.appendChild(vLobby(false));
     else if (c === "film") body.appendChild(vLobby(true));
     else if (c === "r1-open") body.appendChild(vR1Open());
@@ -461,20 +577,36 @@
     else if (c === "protokoll") body.appendChild(vProto());
     timerTick();
   }
+  // Neue Handys: Token fliegt vom QR-Code in die Team-Wand, dann leuchtet das Feld auf
+  function patchWall(n) {
+    var w = $("wall");
+    if (!w) return;
+    var on = Math.min(400, n), cells = w.children, qr = body.querySelector(".qr-frame"), s = scale();
+    if (on < wallOn) {
+      for (var i = on; i < 400; i++) cells[i].classList.remove("on", "pop");
+    } else if (on > wallOn) {
+      var animated = 0;
+      for (var j = wallOn; j < on; j++) {
+        (function (cell, k) {
+          if (qr && animated < 24 && !FX.reduced) {
+            animated += 1;
+            FX.fly(FX.center(qr), FX.center(cell), { delay: k * 0.09, dur: 0.95, r: 8 * s, bend: -0.18,
+              done: function () { cell.classList.add("on", "pop"); } });
+          } else { cell.classList.add("on", "pop"); }
+        })(cells[j], j - wallOn);
+      }
+    }
+    wallOn = on;
+  }
   function patch() {
     var c = view.cue.id;
     if (c === "lobby" || c === "film") {
-      var n = view.devices, el = $("lobby-n"), w = $("wall");
-      if (el) el.textContent = String(n);
-      if (w) {
-        var on = Math.min(400, n), cells = w.children;
-        for (var i = 0; i < 400; i++) {
-          var lit = i < on;
-          if (lit && !cells[i].classList.contains("on")) { cells[i].classList.add("on"); cells[i].classList.add("pop"); }
-          if (!lit && cells[i].classList.contains("on")) cells[i].classList.remove("on", "pop");
-        }
-        wallOn = on;
-      }
+      var n = view.devices, el = $("lobby-n"), prevOn = wallOn;
+      if (el) FX.odometer(el, n);
+      patchWall(n);
+      var lc = $("lobby-count");
+      var nw = lc && lc.querySelector(".n-wrap");
+      if (nw && n > prevOn && prevOn < 400) FX.floatText(nw, "+" + (Math.min(n, 400) - prevOn));
     } else if (c === "r1-open") {
       setGauge(view.votes.q1, Math.max(view.devices, view.votes.q1));
     } else if (c === "r2-open") {

@@ -2,6 +2,7 @@
   "title": "Process Mining im Controlling",
   "presenter": "Ataberk Güner",
   "hinweis": "Veranschaulichung im Hörsaal, kein Studienergebnis.",
+  "round1_title": "Was kostet dieser Fall?",
   "round2_title": "Handeln, erst prüfen oder Modell anpassen?",
   "round2_frage": "Was folgt aus diesem Befund?",
   "questions": [
@@ -215,27 +216,32 @@
       {
         "name": "Einstieg",
         "von": 1,
-        "bis": 4
+        "bis": 4,
+        "ende": 110.1
       },
       {
         "name": "Grundlagen und Daten",
         "von": 5,
-        "bis": 6
+        "bis": 6,
+        "ende": 186.2
       },
       {
         "name": "Anwendung im Controlling",
         "von": 7,
-        "bis": 11
+        "bis": 11,
+        "ende": 431.9
       },
       {
         "name": "Kritische Bewertung",
         "von": 12,
-        "bis": 13
+        "bis": 13,
+        "ende": 515.8
       },
       {
         "name": "Fazit",
         "von": 14,
-        "bis": 15
+        "bis": 15,
+        "ende": 567.9
       }
     ],
     "items": [
