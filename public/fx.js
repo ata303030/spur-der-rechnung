@@ -1,5 +1,5 @@
-/* Effekte ohne Abhängigkeiten: Konfetti, fliegende Token, Vollbild-Einblendung, Zählwerk, „+1“, Neigen des Ausweises
-   und ein ruhiger Prozessfluss im Hintergrund der Bühne. Alles rein dekorativ: Fällt ein Effekt aus, läuft die Seite normal weiter.
+/* Effekte ohne Abhängigkeiten: Konfetti, Controlling-Emojis, fliegende Token, Vollbild-Einblendung, Zählwerk, „+1“,
+   Neigen des Ausweises und ein ruhiger Prozessfluss im Hintergrund der Bühne. Alles rein dekorativ: Fällt ein Effekt aus, läuft die Seite normal weiter.
    Bei „Bewegung reduzieren“ (Systemeinstellung) bleiben die Effekte aus. */
 (function (root) {
   "use strict";
@@ -31,11 +31,32 @@
   }
   function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
   function pick(list) { return list[(Math.random() * list.length) | 0]; }
+
+  // Emojis als kleine Bilder (einmal gezeichnet, danach nur noch kopiert – schont auch alte Handys)
+  var sprites = {};
+  var EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
+  function sprite(ch) {
+    if (Object.prototype.hasOwnProperty.call(sprites, ch)) return sprites[ch];
+    var c = null;
+    try {
+      var px = 96;
+      c = document.createElement("canvas"); c.width = px; c.height = px;
+      var g = c.getContext("2d");
+      g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = Math.round(px * 0.74) + "px " + EMOJI_FONT;
+      g.fillText(ch, px / 2, px / 2 + px * 0.05);
+    } catch (e) { c = null; }
+    sprites[ch] = c;
+    return c;
+  }
   function piece(x, y, vx, vy, s, o) {
+    var em = o.emoji ? sprite(pick(o.emoji)) : null;
     return { x: x, y: y, vx: vx, vy: vy, w: (5 + Math.random() * 6) * s, h: (8 + Math.random() * 9) * s,
-      r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.35, f: Math.random() * 6.28, vf: 0.08 + Math.random() * 0.22,
+      r: em ? (Math.random() - 0.5) * 0.6 : Math.random() * 6.28, vr: (Math.random() - 0.5) * (em ? 0.05 : 0.35),
+      f: Math.random() * 6.28, vf: 0.08 + Math.random() * 0.22,
       c: pick(o.colors || COLORS), round: Math.random() < 0.22, life: 0, max: (o.life || 2.8) * (0.75 + Math.random() * 0.5),
-      g: (o.gravity || 0.3) * s, delay: o.stagger ? Math.random() * o.stagger : 0, drift: !!o.drift };
+      g: (o.gravity || 0.3) * s, delay: o.stagger ? Math.random() * o.stagger : 0, drift: !!o.drift,
+      em: em, size: (o.size || 30) * (0.8 + Math.random() * 0.5) * s };
   }
 
   /* Konfetti-Stoß an einer Stelle (Bildschirmkoordinaten) */
@@ -60,13 +81,34 @@
       count: o.count || 22, spread: o.spread === undefined ? 6.28 : o.spread, power: o.power || 7, scale: o.scale, life: o.life || 1.7,
       angle: o.angle, gravity: o.gravity, colors: o.colors });
   }
-  /* Konfetti-Regen über den ganzen Bildschirm */
+  /* Konfetti-Regen über den ganzen Bildschirm (o.emoji: jedes vierte Teil ist ein Emoji) */
   function rain(o) {
     o = o || {};
     if (reduced || !layer()) return;
     var n = o.count || 90, s = o.scale || 1;
     var opt = { life: o.life || 4.6, gravity: 0.05, stagger: o.stagger || 1.0, drift: true, colors: o.colors };
-    for (var i = 0; i < n; i++) parts.push(piece(Math.random() * W, -20 - Math.random() * 120, (Math.random() - 0.5) * 2.4 * s, (1.5 + Math.random() * 2.5) * s, s, opt));
+    var optE = { life: o.life || 4.6, gravity: 0.05, stagger: o.stagger || 1.0, drift: true, emoji: o.emoji, size: o.size || 30 };
+    for (var i = 0; i < n; i++) {
+      parts.push(piece(Math.random() * W, -20 - Math.random() * 120, (Math.random() - 0.5) * 2.4 * s, (1.5 + Math.random() * 2.5) * s, s,
+        o.emoji && i % 4 === 0 ? optE : opt));
+    }
+    kick();
+  }
+  /* Controlling-Emojis steigen aus einem Element auf (z. B. nach dem Antippen einer Antwort) */
+  var CONTROLLING = ["💶", "📊", "🧾", "🧮", "📈", "💰", "🗂️"];
+  function emojis(el, o) {
+    o = o || {};
+    if (reduced || !el || !el.getBoundingClientRect || !layer()) return;
+    var r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return;
+    var set = o.set || CONTROLLING, n = o.count || 12;
+    var x0 = r.left + r.width * (o.fx === undefined ? 0.5 : o.fx), y0 = r.top + r.height * (o.fy === undefined ? 0.5 : o.fy);
+    var opt = { life: o.life || 1.9, gravity: o.gravity === undefined ? 0.2 : o.gravity, emoji: set, size: o.size || 30 };
+    for (var i = 0; i < n; i++) {
+      var ang = -Math.PI / 2 + (Math.random() - 0.5) * (o.spread || 2.0);
+      var v = (o.power || 9) * (0.55 + Math.random() * 0.7);
+      parts.push(piece(x0 + (Math.random() - 0.5) * r.width * (o.wide === undefined ? 0.6 : o.wide), y0, Math.cos(ang) * v, Math.sin(ang) * v, 1, opt));
+    }
     kick();
   }
 
@@ -76,7 +118,7 @@
     if (reduced || !layer()) { if (o.done) setTimeout(o.done, (o.delay || 0) * 1000); return; }
     var dx = b.x - a.x, dy = b.y - a.y, bend = o.bend === undefined ? 0.22 : o.bend;
     toks.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, cx: (a.x + b.x) / 2 - dy * bend, cy: (a.y + b.y) / 2 + dx * bend,
-      t: -(o.delay || 0), dur: o.dur || 0.9, r: o.r || 7, done: o.done, trail: [] });
+      t: -(o.delay || 0), dur: o.dur || 0.9, r: o.r || 7, done: o.done, trail: [], em: o.emoji ? sprite(o.emoji) : null });
     kick();
   }
   function center(el) {
@@ -102,6 +144,12 @@
       cx.globalAlpha = Math.max(0, Math.min(1, (p.max - p.life) / 0.6));
       cx.setTransform(dpr, 0, 0, dpr, p.x * dpr, p.y * dpr);
       cx.rotate(p.r);
+      if (p.em) {
+        var grow = Math.min(1, p.life / 0.18);
+        var sz = p.size * (0.5 + 0.5 * grow);
+        cx.drawImage(p.em, -sz / 2, -sz / 2, sz, sz);
+        continue;
+      }
       cx.scale(1, Math.cos(p.f));
       cx.fillStyle = p.c;
       if (p.round) { cx.beginPath(); cx.arc(0, 0, p.w * 0.5, 0, 6.2832); cx.fill(); }
@@ -126,8 +174,13 @@
       cx.fillStyle = "#FDC300";
       cx.beginPath(); cx.arc(x, y, q.r * 2.1, 0, 6.2832); cx.fill();
       cx.globalAlpha = 1;
-      cx.beginPath(); cx.arc(x, y, q.r, 0, 6.2832); cx.fill();
-      cx.lineWidth = Math.max(1.2, q.r * 0.28); cx.strokeStyle = "#B98A00"; cx.stroke();
+      if (q.em) {
+        var es = q.r * 4.2;
+        cx.drawImage(q.em, x - es / 2, y - es / 2, es, es);
+      } else {
+        cx.beginPath(); cx.arc(x, y, q.r, 0, 6.2832); cx.fill();
+        cx.lineWidth = Math.max(1.2, q.r * 0.28); cx.strokeStyle = "#B98A00"; cx.stroke();
+      }
       if (u >= 1) {
         toks.splice(j, 1);
         if (q.done) { try { q.done(); } catch (er) { /* egal */ } }
@@ -153,14 +206,15 @@
     svg.setAttribute("viewBox", "0 0 12191695 6858000"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "fx-to-wing");
     var path = document.createElementNS(NS, "path"); path.setAttribute("d", WING); svg.appendChild(path); wrap.appendChild(svg);
     var inn = document.createElement("div"); inn.className = "fx-to-in";
-    [["fx-to-k", o.kicker], ["fx-to-big", o.bigText], ["fx-to-t", o.title], ["fx-to-sub", o.sub]].forEach(function (x) {
+    [["fx-to-emoji", o.emoji], ["fx-to-k", o.kicker], ["fx-to-big", o.bigText], ["fx-to-t", o.title], ["fx-to-sub", o.sub]].forEach(function (x) {
       if (!x[1]) return;
       var d = document.createElement("div"); d.className = x[0]; d.textContent = x[1]; inn.appendChild(d);
     });
     var bar = document.createElement("div"); bar.className = "fx-to-bar"; inn.appendChild(bar);
     wrap.appendChild(inn);
     host.appendChild(wrap);
-    setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); if (o.done) o.done(); }, o.big ? 2350 : 1850);
+    // lange genug stehen lassen, dass man es lesen kann (Handy 2,6 s, Bühne 3,1 s)
+    setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); if (o.done) o.done(); }, o.big ? 3100 : 2600);
     return wrap;
   }
 
@@ -361,6 +415,6 @@
 
   function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* egal */ } }
 
-  root.FX = { reduced: reduced, confetti: confetti, burst: burst, rain: rain, fly: fly, center: center, takeover: takeover,
-    odometer: odometer, floatText: floatText, bump: bump, tilt: tilt, flow: flow, buzz: buzz };
+  root.FX = { reduced: reduced, confetti: confetti, burst: burst, rain: rain, emojis: emojis, CONTROLLING: CONTROLLING, fly: fly,
+    center: center, takeover: takeover, odometer: odometer, floatText: floatText, bump: bump, tilt: tilt, flow: flow, buzz: buzz };
 })(window);

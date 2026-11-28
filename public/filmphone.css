@@ -25,7 +25,7 @@
 
 .pf-head { left: 16px; right: 16px; top: 54px; display: flex; flex-direction: column; gap: 7px; }
 .pf-head-k { font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #8A6500; }
-.pf-head-v { font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.pf-head-v { font-size: 18px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
 
 .pf-card { left: 0; top: 0; width: 328px; height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 12px;
   border-radius: 14px; background: #FFFFFF; border: 1px solid #E7E4D8;
@@ -52,10 +52,16 @@
 .pf-ph { color: #8E8C80; font-weight: 500; }
 
 .pf-chips { left: 16px; right: 16px; top: 368px; display: flex; gap: 8px; }
-.pf-chip { padding: 9px 13px; border-radius: 20px; border: 1px solid #D7D3C4; background: #fff; font-size: 13px; font-weight: 700; color: #45443B;
+.pf-chip { flex: 1; min-width: 0; white-space: nowrap; padding: 8px 3px 7px; border-radius: 14px; border: 1px solid #D7D3C4; background: #fff; text-align: center; color: #45443B;
   transition: background .25s, color .25s, box-shadow .25s; }
+.pf-chip b { display: block; font-size: 13px; font-weight: 800; }
+.pf-chip span { display: block; font-size: 10.5px; font-weight: 600; margin-top: 2px; color: #6B695E; letter-spacing: -.01em; }
+.pf-chip.on span { color: #3A2C00; }
 .pf-chip.on { background: #FDC300; color: #16160F; border-color: #E5AC00; box-shadow: 0 10px 20px -8px rgba(190,140,0,.6); }
-.pf-cap { left: 16px; right: 16px; bottom: 46px; font-size: 14px; line-height: 1.4; font-weight: 600; color: #45443B; }
+.pf-cap { left: 16px; right: 16px; bottom: 42px; font-size: 15.5px; line-height: 1.4; font-weight: 700; color: #26261E;
+  padding: 10px 12px 10px 16px; border-radius: 12px; background: rgba(255,255,255,.94); border: 1px solid #E7E4D8;
+  box-shadow: 0 10px 22px -16px rgba(22,22,15,.45); }
+.pf-cap::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: #FDC300; }
 
 .pf-tl { left: 16px; right: 16px; top: 238px; height: 320px; }
 .pf-tl > * { position: absolute; }
@@ -95,7 +101,7 @@
 .pf-qbar { position: absolute; left: -5px; right: -5px; bottom: 2px; height: 13px; border-radius: 3px; background: #FDC300;
   transform-origin: 0 50%; transform: scaleX(0); z-index: 0; }
 .pf-you { left: 24px; right: 24px; top: 360px; text-align: center; }
-.pf-you-1 { font-size: 17px; font-weight: 700; color: #45443B; margin-bottom: 16px; }
+.pf-you-1 { font-size: 17px; line-height: 1.35; font-weight: 700; color: #45443B; margin-bottom: 16px; }
 .pf-badge { display: inline-flex; align-items: center; border-radius: 30px; border: 1.5px solid #16160F; overflow: hidden; background: #fff;
   box-shadow: 0 14px 28px -12px rgba(22,22,15,.4); }
 .pf-badge-k { padding: 10px 14px; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #16160F; }

@@ -9,20 +9,28 @@ die eigene „Spur“ jedes Handys. Sie braucht nur Node.js – keine Pakete, ke
 | Bühne | `…/stage` | Läuft in Chrome im Vollbild neben PowerPoint auf dem Beamer |
 | Desk | `…/desk` | Reserve-Steuerung auf deinem Handy, Zähler, „Alle Antworten löschen“ |
 
+**Selbsterklärend – auch ohne Controlling-Vorwissen:** Oben zeigt eine Schritt-Leiste, wo man gerade ist
+(Start · Film · Runde 1 · Runde 2 · Ergebnis). Darunter sagt die **Jetzt-Karte** mit Emoji in einem Satz, was gerade
+passiert und was zu tun ist („Zuhören – der Vortrag läuft“, „Runde 1: Sie sind dran!“, „Ihre Wahl: 16 €“). Fachbegriffe
+stehen in einfacher Sprache daneben (Bearbeitungs-, Warte-, Durchlaufzeit, Kostensatz; die drei Antworten der Runde 2;
+Skonto, Referenzmodell) – nur Erklärungen, keine Lösungshinweise.
+
 **Was die Handys zeigen:** einen gelben Team-Ausweis mit Nummer und Stempelfeld („Einstempeln“), den Film als zweiten
-Bildschirm (das Ereignisprotokoll schreibt sich synchron zur Leinwand mit), die zwei Runden zum Antippen („gebucht“),
-oben immer eine Fahrplan-Leiste und unter „Verlauf“ die Kernaussagen, die Bilanz als Beleg aus dem Drucker und zum Fazit
-die eigene Spur durch den Vortrag – ein Ereignisprotokoll wie im Film, mit Bearbeitungs- und Wartezeit.
+Bildschirm (das Ereignisprotokoll schreibt sich synchron zur Leinwand mit), die zwei Runden zum Antippen („✓ gewählt“),
+unter „Ablauf“ den Fahrplan mit den Kernaussagen, die Bilanz als Beleg aus dem Drucker und zum Fazit die eigene Spur
+durch den Vortrag – ein Ereignisprotokoll wie im Film, mit Bearbeitungs- und Wartezeit.
 
 **Effekte (helles Design wie die Folien):** Beim Öffnen einer Runde werden Leinwand und alle Handys gleichzeitig für etwa
-2 Sekunden gelb („Auftrag 1“). Jede Stimme fliegt auf der Leinwand als Punkt in den Zähler, ein Live-Ereignisprotokoll
-läuft mit (nur Uhrzeit und laufende Nummer, keine Wahl). Neue Handys fliegen vom QR-Code in die Team-Wand. Bei der
-Auflösung wachsen die Balken nach kurzer Spannung, die passende Antwort bekommt Stempel und Konfetti. Auf der
-Prozesslandkarte des Raums laufen Token über die Kanten. Im Hintergrund der Bühne fließt ruhig ein Prozessnetz.
+2–3 Sekunden gelb („👆 Jetzt sind Sie dran“). Nach jedem Antippen steigen Controlling-Emojis auf (💶 📊 🧾 🧮 📈 – bei jeder
+Antwort dieselben, also kein Hinweis auf richtig oder falsch). Jede Stimme fliegt auf der Leinwand als 🗳️ in den Zähler,
+ein Live-Ereignisprotokoll läuft mit (nur Uhrzeit und laufende Nummer, keine Wahl). Neue Handys fliegen als 📱 vom
+QR-Code in die Team-Wand. Bei der Auflösung wachsen die Balken nach kurzer Spannung, die passende Antwort bekommt Stempel,
+Konfetti und 🎉; auf dem Handy steht in einem Satz „🎉 passt zur Seminararbeit“ oder ruhig „💡 laut Seminararbeit passt …“.
+Auf der Prozesslandkarte des Raums laufen Token über die Kanten. Im Hintergrund der Bühne fließt ruhig ein Prozessnetz.
 Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht alles ohne Effekte.
 
 Ergebnisse verlassen den Server erst bei der Auflösung (Blind-Modus). Vorher zeigen Bühne und Desk nur, **wie viele**
-abgestimmt haben. Auch die Kernaussagen im „Verlauf“, die eine Lösung verraten würden, schickt der Server erst nach der Auflösung.
+abgestimmt haben. Auch die Kernaussagen unter „Ablauf“, die eine Lösung verraten würden, schickt der Server erst nach der Auflösung.
 
 ---
 
@@ -64,7 +72,7 @@ abgestimmt haben. Auch die Kernaussagen im „Verlauf“, die eine Lösung verra
 - [ ] QR-Code auf Folie 1 mit einem zweiten Handy scannen → es zeigt den **Team-Ausweis mit Nr. 001**, der Desk „**1 im Team**“.
 - [ ] Laptop: `…/stage` öffnen, **K** drücken, Schlüssel eingeben, **F** für Vollbild → Fußzeile zeigt
       „Nächster Tastendruck → Film starten“.
-- [ ] Probe Film: → drücken. Leinwand **und** Handy zählen 3-2-1 herunter, dann läuft der Film auf beiden gleichzeitig.
+- [ ] Probe Film: → drücken. Leinwand **und** Handy zählen 3-2-1 herunter, dann läuft der Film (38 s) auf beiden gleichzeitig.
 - [ ] Probe Runden: nach dem Film → (Bühne fragt einmal nach, also zweimal →), auf dem Handy tippen, → (Auflösung) usw.
       Am Ende zeigt das Handy den Beleg; mit → (Cue 6) erscheinen „Ihre Spur“ und die Prozesslandkarte des Raums.
 - [ ] Danach alle Test-Tabs schließen und auf dem Desk **Alle Antworten löschen** → **Ja, löschen**.
@@ -91,12 +99,12 @@ nach dem Film nicht schon Runde 1.
 
 | Cue | Bühne zeigt | Handys zeigen |
 |---|---|---|
-| 0 | QR-Code, Team-Wand (jedes Feld ein Handy) | Team-Ausweis, „Einstempeln“ |
-| 1 | 3 s Countdown, dann Film (25 s) | Countdown, dann Film als zweiter Bildschirm |
-| 2 | 2 s gelbe Einblendung, dann Runde 1: Zähler mit einfliegenden Stimmen, Live-Ereignisprotokoll, Stoppuhr | 2 s gelb, dann Auftrag 1: Beleg 4711, 16 € / 1.168 € / 0 € |
-| 3 | Prüfbericht Runde 1 (Spannung, Balken wachsen, Stempel, Rechnung groß) | Ergebnis, eigene Wahl (bei Treffer Konfetti) |
-| 4 | 2 s gelbe Einblendung, dann Runde 2 mit „fertig“-Zähler | 2 s gelb, dann Auftrag 2: Befunde I–III |
-| 5 | Prüfbericht Runde 2 + Team-Bilanz | Beleg aus dem Drucker mit persönlicher Bilanz („3 / 4“) und Prüfsiegel |
+| 0 | QR-Code, drei Schritte zum Mitmachen, Team-Wand (jedes Feld ein Handy) | „👋 Willkommen“, So funktioniert’s, Team-Ausweis, „Einstempeln“ |
+| 1 | 3 s Countdown, dann Film (38 s) | Countdown, dann Film als zweiter Bildschirm; danach „👂 Zuhören – der Vortrag läuft“ |
+| 2 | Gelbe Einblendung, dann Runde 1: Begriffe einfach erklärt, Zähler mit einfliegenden Stimmen, „👆 Jetzt antippen“ | Gelb, dann Runde 1: Fall in Bildern, Begriffe, 16 € / 1.168 € / 0 € |
+| 3 | Auflösung Runde 1 (Spannung, Balken wachsen, Stempel, 🎉, Rechnung groß) | Ergebnis in einem Satz, Balken, „Warum?“ |
+| 4 | Gelbe Einblendung, dann Runde 2: Antworten mit Erklärung, „fertig“-Zähler | Gelb, dann Runde 2: Befunde I–III, je drei Antworten mit Erklärung |
+| 5 | Auflösung Runde 2 + Team-Bilanz („🧾 Ihr Ergebnis steht auf Ihrem Handy“) | Beleg aus dem Drucker mit persönlicher Bilanz („3 / 4“) und Prüfsiegel |
 | 6 | Ereignisprotokoll des Raums mit laufenden Token (optional, Fragerunde) | eigene Spur + Prozesslandkarte des Raums |
 
 „Ihre Spur“ schaltet sich auf den Handys auch ohne Cue 6 von selbst frei, sobald laut Zeitplan das Fazit erreicht ist.
@@ -112,7 +120,7 @@ nach dem Film nicht schon Runde 1.
   (auch auf dem Laptop), dann Desk → **Alle Antworten löschen**. Nach jeder Probe wiederholen.
 - **Gleichzeitiger Film:** Bühne und Handys rechnen mit der Uhr des Servers; im Test lagen Bühne und zwei Handys
   weniger als 0,1 s auseinander. Wer später beitritt, steigt mitten im Film ein oder sieht ihn danach mit
-  „Intro noch einmal ansehen“. Der Film läuft ohne Ton; auf den Handys ist er gezeichnet, nicht geladen (kaum Datenverbrauch).
+  „Film noch einmal ansehen“. Der Film läuft ohne Ton; auf den Handys ist er gezeichnet, nicht geladen (kaum Datenverbrauch).
 - **Einstempeln** hält auf vielen Handys den Bildschirm an und lässt Android-Handys bei Film-Einträgen kurz vibrieren.
   Wer nicht einstempelt, macht trotzdem voll mit.
 - **Geräte-Limit:** 400 Handys gleichzeitig. Getestet: 400 Geräte treten bei und stimmen ab, jede Team-Nummer kommt
@@ -123,7 +131,8 @@ nach dem Film nicht schon Runde 1.
 - **Updates:** auf GitHub im Repository **Add file → Upload files**, den Inhalt des neuen Ordners hineinziehen (gleiche
   Namen werden ersetzt) → **Commit changes**. Dann bei Render im Dienst oben rechts **Manual Deploy → Deploy latest commit**
   (bei der Verbindung über „Public Git Repository“ veröffentlicht Render nicht von selbst). Warten bis „Deploy succeeded“,
-  danach den Desk prüfen („Cue 0 von 6“) und die Bühne einmal neu laden.
+  danach den Desk prüfen („Cue 0 von 6“) und die Bühne einmal neu laden. Die Film-Adresse auf der Bühne trägt die
+  Filmlänge als Version (`film.mp4?v=38s`), damit kein Laptop einen alten Film aus dem Zwischenspeicher zeigt.
 - **Schlüssel vergessen:** Render → dein Dienst → **Environment** → `ADMIN_KEY` ansehen oder ändern (danach startet der Dienst neu).
 
 ## 4. Datenschutz
@@ -140,11 +149,13 @@ nach dem Film nicht schon Runde 1.
 - Lokal starten: `ADMIN_KEY=test node server.js` → `http://localhost:3000`
 - Umgebungsvariablen: `ADMIN_KEY` (Pflicht), `PORT`, `MAX_DEVICES` (Standard 400), `DATA_FILE`.
 - Dateien: `public/filmphone.js` (Handy-Film, gezeichnet), `public/media/film.mp4` (Leinwand-Film), `public/phone.js`,
-  `public/stage.js`, `public/desk.js`, `public/fx.js` (Effekte: Konfetti, Token-Flüge, Einblendung, Zählwerk,
-  Prozessfluss – rein dekorativ, ohne fremde Bibliotheken), `cues.json` (Fragen, Cues, Verlauf – erzeugt aus derselben
-  Textquelle wie Folien, Ablaufplan und Sprechtext-PDF).
+  `public/stage.js`, `public/desk.js`, `public/fx.js` (Effekte: Konfetti, Controlling-Emojis, Token-Flüge, Einblendung,
+  Zählwerk, Prozessfluss – rein dekorativ, ohne fremde Bibliotheken; Emojis kommen aus der Schrift des Handys),
+  `cues.json` (Fragen, einfache Erklärungen, Cues, Ablauf – erzeugt aus derselben Textquelle wie Folien, Ablaufplan
+  und Sprechtext-PDF).
 - Tests: `python3 tests/test_live.py` (braucht Python mit Playwright und Chromium; optional OpenCV für den QR-Test).
   17 Tests: Zählen, Blind-Modus mit gesperrtem Verlauf, doppelte Stimmen und Umentscheiden, Rechte, Reset, Neustart,
   Verbindungsabbruch, Geräte-Limit, 400 Geräte, Beleg, eigene Spur und Raum, Film gleichzeitig auf Bühne und zwei Handys,
-  Tastatur und Film-Schutz, QR-Codes, keine externen Anfragen/Cookies, Verlauf, Layout bei 320/360/390/430 px
+  Tastatur und Film-Schutz (inkl. gleiche Filmlänge auf Leinwand, Handy und Cue-Liste), QR-Codes, keine externen
+  Anfragen/Cookies, Ablauf, Layout bei 320/360/390/430 px
   (auch während der Effekte wird nichts breiter als der Bildschirm).

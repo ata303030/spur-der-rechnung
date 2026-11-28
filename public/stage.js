@@ -1,5 +1,6 @@
 /* Bühne (Beamer): Lobby mit Team-Wand, Countdown + Film synchron zu den Handys, Live-Runden mit Einblendung,
-   fliegenden Stimmen und Live-Ereignisprotokoll, Prüfberichte, Prozesslandkarte des Raums mit laufenden Token.
+   fliegenden Stimmen (🗳️) und Live-Ereignisprotokoll, Auflösungen, Prozesslandkarte des Raums mit laufenden Token.
+   Für Publikum ohne Vorwissen: Lobby mit drei Schritten, Begriffe in einfacher Sprache, „Jetzt auf dem Handy antippen“.
    Steuerung: → / Leertaste / Bild↓ / Enter weiter, ← zurück, Ziffern + Enter springen, F Vollbild, K Schlüssel, R Film neu starten. */
 (function () {
   "use strict";
@@ -13,7 +14,7 @@
   var KEY_NAME = "pm-schluessel";
   var adminKey = ss.getItem(KEY_NAME) || "";
   var view = null, sv = 0, lastKey = "", wallOn = 0, confirmUntil = 0;
-  var DUR = 25, END_HOLD = 4;
+  var DUR = 38, END_HOLD = 4;   // DUR wird aus view.film.dur_ms übernommen (eine Quelle: talk.py)
   var HOST = location.host, URL_TEXT = location.origin;
   var flow = FX.flow($("st-flow"));
   hostEl.textContent = HOST;
@@ -64,6 +65,7 @@
     var prev = view;
     var sameEpoch = prev && prev.epoch === d.epoch;
     view = d; sv = d.sv;
+    if (d.film && d.film.dur_ms) DUR = d.film.dur_ms / 1000;
     PM.clock.hint(d.now);
     teamEl.textContent = String(d.devices);
     if (sameEpoch && d.devices > prev.devices) FX.bump(teamPill);
@@ -80,9 +82,9 @@
     var at = view.cueAt && view.cueAt[view.cue.nr];
     if (!at || PM.clock.now() - at > 8000) return;
     var r1 = view.cue.id === "r1-open", t = view.titles || {};
-    FX.takeover({ host: canvas, big: true, kicker: r1 ? "Auftrag 1 von 2" : "Auftrag 2 von 2", bigText: r1 ? "1" : "2",
+    FX.takeover({ host: canvas, big: true, emoji: "👆", kicker: "Jetzt sind Sie dran · Runde " + (r1 ? "1" : "2") + " von 2", bigText: r1 ? "1" : "2",
       title: r1 ? (t.r1 || "Was kostet dieser Fall?") : (t.r2 || "Handeln, erst prüfen oder Modell anpassen?"),
-      sub: r1 ? "Jetzt auf dem Handy tippen – anonym, nur eine Antwort" : "Drei Befunde – für jeden einzeln entscheiden" });
+      sub: r1 ? "Auf dem Handy antippen – anonym, eine Antwort" : "Drei Befunde – auf dem Handy für jeden einzeln antippen" });
   }
 
   // Neue Geräte und Stimmen fliegen als Token ein
@@ -98,7 +100,7 @@
       if (dn > 0) {
         var g = $("g-ring");
         if (g) for (var i = 0; i < Math.min(dn, 16); i++) {
-          FX.fly(bottomPoint(), FX.center(g), { delay: i * 0.07, dur: 0.85 + Math.random() * 0.3, r: 9 * s, bend: (Math.random() - 0.5) * 0.5,
+          FX.fly(bottomPoint(), FX.center(g), { delay: i * 0.07, dur: 0.85 + Math.random() * 0.3, r: 9 * s, bend: (Math.random() - 0.5) * 0.5, emoji: "🗳️",
             done: function () { FX.bump($("g-n")); } });
         }
         addTicks(a.votes.q1, b.votes.q1, "Stimme eingegangen");
@@ -107,7 +109,7 @@
       R2ids().forEach(function (id) {
         var dq = b.votes[id] - a.votes[id], card = $("find-" + id);
         if (dq > 0 && card) for (var j = 0; j < Math.min(dq, 8); j++) {
-          FX.fly(bottomPoint(), FX.center(card), { delay: j * 0.08, dur: 0.9, r: 8 * s, bend: (Math.random() - 0.5) * 0.4,
+          FX.fly(bottomPoint(), FX.center(card), { delay: j * 0.08, dur: 0.9, r: 8 * s, bend: (Math.random() - 0.5) * 0.4, emoji: "🗳️",
             done: function () { FX.bump($("c-" + id)); } });
         }
       });
@@ -223,10 +225,11 @@
     cdNum = h("div", { "class": "num" }, "3");
     var phones = h("div", { "class": "phones", "aria-hidden": "true" });
     for (var i = 0; i < 9; i++) { var p = h("i"); cdPhones.push(p); phones.appendChild(p); }
+    cdEl.appendChild(h("div", { "class": "emo", "aria-hidden": "true" }, "🎬"));
     cdEl.appendChild(h("div", { "class": "k" }, "Gleichzeitig auf Leinwand und Handy"));
     cdEl.appendChild(h("div", { "class": "ring" }, svg, cdNum));
     cdEl.appendChild(phones);
-    cdEl.appendChild(h("div", { "class": "t" }, "Gleich: Die Spur einer Rechnung.", h("br"), "Ihr Handy zeigt dazu, was das System mitschreibt."));
+    cdEl.appendChild(h("div", { "class": "t" }, "Gleich: Die Spur einer Rechnung.", h("br"), "Einfach zuschauen – vorne oder auf Ihrem Handy."));
   })();
   var filmRaf = 0;
   function filmTick() {
@@ -334,15 +337,17 @@
     q.options.forEach(function (o, i) {
       var n = res.counts[o.id] || 0, p = PM.pct(n, res.n), exp = o.id === res.expected;
       var fill = h("span", { "class": "fill" }), val = h("span", { "class": "val" }, (animate ? 0 : p) + " %");
-      var stamp = exp ? h("span", { "class": "st-stamp" }, small ? "✓" : "✓ im Sinne der Arbeit") : null;
+      var stamp = exp ? h("span", { "class": "st-stamp" }, small ? "✓" : "✓ passt laut Seminararbeit") : null;
       wrap.appendChild(h("div", { "class": "st-bar" + (exp ? " exp" : "") },
         h("div", { "class": "top" }, h("span", { "class": "lab" }, o.label, stamp), val),
         h("div", { "class": "track" }, fill)));
       if (animate) {
         setTimeout(function () { wrap.classList.remove("suspense"); fill.style.width = p + "%"; countTo(val, p, 1800, " %"); }, start + i * 330);
         if (exp) setTimeout(function () {
-          if (stamp.isConnected) FX.burst(stamp, { count: small ? 26 : 60, power: small ? 7 : 12, scale: scale() * (small ? 1.6 : 2), life: 2.2,
+          if (!stamp.isConnected) return;
+          FX.burst(stamp, { count: small ? 26 : 60, power: small ? 7 : 12, scale: scale() * (small ? 1.6 : 2), life: 2.2,
             spread: 2.6, angle: -Math.PI / 2 });
+          FX.emojis(stamp, { set: ["🎉", "✅", "⭐", "💶"], count: small ? 5 : 12, power: small ? 8 : 12, size: (small ? 40 : 58) * scale() * 1.5 });
         }, 2750);
       } else { fill.style.transition = "none"; fill.style.width = p + "%"; }
     });
@@ -361,11 +366,10 @@
     FX.odometer(num, n);
     return h("div", { "class": "lobby" },
       h("div", { "class": "lobby-l" },
-        kicker(after ? "Gleich · Auftrag 1 von 2" : "Gleich live · Seminar Controlling", true),
+        kicker(after ? "Gleich · Runde 1 von 2" : "Gleich live · Seminar Controlling", true),
         after ? h("h1", { "class": "st-h1" }, "Gleich sind Sie gefragt: ", h("span", { "class": "hl" }, "Was kostet dieser Fall?"))
           : h("h1", { "class": "st-h1" }, "Werden Sie Teil des ", h("span", { "class": "hl" }, "Controlling-Teams"), "."),
-        h("p", { "class": "st-lead" }, after ? "Noch nicht im Team? Jetzt scannen – Ihr Handy meldet sich, sobald die Runde startet."
-          : "QR-Code scannen – anonym, ohne Login. Gleich läuft der Film auf der Leinwand und gleichzeitig auf Ihrem Handy."),
+        joinSteps(after),
         h("div", { "class": "lobby-count", id: "lobby-count" }, h("span", { "class": "n-wrap" }, num),
           h("span", { "class": "t" }, "im Team", h("span", null, "jedes Feld ein Handy"))),
         wall(n)),
@@ -373,20 +377,38 @@
         h("div", { "class": "qr-cap" }, h("div", { "class": "url" }, HOST), h("div", { "class": "sub" }, "Ataberk Güner · Seminar Controlling · HS Pforzheim"))));
   }
 
+  // So machen Sie mit: drei Schritte mit Emoji (Lobby)
+  function joinSteps(after) {
+    var items = [["📱", "QR-Code scannen", "mit der Handy-Kamera"], ["🔓", "Seite öffnet sich", "anonym, ohne Login"],
+      ["👆", "Handy wird gelb?", "Dann antippen."]];
+    return h("ol", { "class": "join-steps" + (after ? " after" : "") }, items.map(function (x, i) {
+      return h("li", null, h("span", { "class": "js-n" }, String(i + 1)), h("span", { "class": "js-emo", "aria-hidden": "true" }, x[0]),
+        h("span", { "class": "js-t" }, h("b", null, x[1]), h("br"), x[2]));
+    }));
+  }
+  // Aufforderung: jetzt auf dem Handy antippen
+  function cta(text) { return h("div", { "class": "st-cta" }, h("span", { "class": "emo", "aria-hidden": "true" }, "👆"), h("span", null, text)); }
+
   function vR1Open() {
     var q = Q("q1"), k = q.kontext, n = view.votes.q1, team = Math.max(view.devices, n);
+    var terms = (k.begriffe || []).map(function (b) {
+      return h("div", { "class": "st-term" }, h("div", { "class": "tk" }, h("span", null, b[0]), h("b", null, b[1])), h("div", { "class": "td" }, b[2]));
+    });
+    var ks = k.kostensatz_einfach;
     return h("div", { "class": "round" },
       h("div", { "class": "round-l" },
-        kicker("Auftrag 1 von 2", true, "Runde läuft"),
+        kicker("Runde 1 von 2", true, "läuft"),
         h("div", { "class": "st-doc" },
-          h("div", { "class": "st-doc-head" }, h("b", null, "Beleg 4711"), h("span", null, q.kennzeichnung)),
+          h("div", { "class": "st-doc-head" }, h("b", null, "Rechnung 4711"), h("span", null, q.kennzeichnung)),
           h("table", null, h("tbody", null, k.tabelle.map(function (r) { return h("tr", null, h("td", null, r[0]), h("td", null, r[1])); }))),
-          h("div", { "class": "st-chips" }, k.abgeleitet.split(" · ").map(function (c) { return h("span", { "class": "st-chip" }, c); }))),
-        h("span", { "class": "st-rate" }, k.kostensatz),
+          terms.length ? h("div", { "class": "st-terms" }, terms)
+            : h("div", { "class": "st-chips" }, k.abgeleitet.split(" · ").map(function (c) { return h("span", { "class": "st-chip" }, c); }))),
+        h("span", { "class": "st-rate" }, "💶 ", k.kostensatz, ks ? h("small", null, " · " + ks[2]) : null),
         h("p", { "class": "st-q" }, q.text),
         h("div", { "class": "st-opts" }, q.options.map(function (o, i) {
           return h("div", { "class": "st-opt" }, h("span", { "class": "key" }, "ABC"[i]), h("span", { "class": "lab" }, o.label));
-        }))),
+        })),
+        cta("Jetzt auf dem Handy antippen: A, B oder C")),
       h("div", { "class": "round-r" },
         gauge(n, team, [h("span", null, "Stimmen eingegangen"), h("br"), h("b", null, "Ergebnis erst bei der Auflösung")]),
         ticker(n),
@@ -396,7 +418,8 @@
   function vR1Reveal(animate) {
     var q = Q("q1"), res = view.results.q1;
     return h("div", { "class": "reveal" },
-      h("div", null, kicker("Prüfbericht · Runde 1"), h("p", { "class": "st-h2" }, q.text), stBars(q, res, animate)),
+      h("div", null, kicker("Auflösung · Runde 1"), h("p", { "class": "st-h2" }, q.text),
+        h("p", { "class": "st-sub" }, "📊 So hat der Raum geantwortet"), stBars(q, res, animate)),
       h("div", null, h("div", { "class": "st-explain" }, res.explain),
         h("p", { "class": "st-meta" }, res.n + (res.n === 1 ? " Stimme · " : " Stimmen · ") + view.hinweis),
         formula(res.explain_short || res.explain, animate)));
@@ -417,23 +440,27 @@
     var fill = h("span", { "class": "fill", id: "done-fill" });
     fill.style.width = PM.pct(view.r2done, team) + "%";
     return h("div", null,
-      kicker("Auftrag 2 von 2", true, "Runde läuft"),
-      h("p", { "class": "st-h2" }, "Was folgt aus diesen drei Befunden? Entscheiden Sie für jeden einzeln."),
+      kicker("Runde 2 von 2", true, "läuft"),
+      h("p", { "class": "st-h2" }, "Drei Befunde – was soll jeweils passieren?"),
+      (view.einfach && view.einfach.r2_intro) ? h("p", { "class": "st-lead r2-intro" }, view.einfach.r2_intro) : null,
       h("div", { "class": "r2" }, ids.map(function (id) {
         var q = Q(id);
         return h("div", { "class": "find", id: "find-" + id }, h("span", { "class": "k" }, q.label + " · hypothetisch"), h("p", null, q.text),
           h("div", { "class": "cnt" }, h("b", { id: "c-" + id }, String(view.votes[id])), "Entscheidungen"));
       })),
       h("div", { "class": "r2-foot" },
-        h("div", { "class": "legend" }, q0.options.map(function (o) { return h("span", null, icon(R2ICON[o.id] || "check"), o.label); })),
+        h("div", { "class": "legend" }, q0.options.map(function (o) {
+          return h("span", null, icon(R2ICON[o.id] || "check"), h("span", { "class": "lg-t" }, h("b", null, o.label), o.hint ? h("small", null, o.hint) : null));
+        })),
         h("div", { "class": "st-panel done-bar" }, h("span", { "class": "track" }, fill),
-          h("span", { "class": "n", id: "done-n" }, view.r2done + " / " + team + " fertig"))));
+          h("span", { "class": "n", id: "done-n" }, view.r2done + " / " + team + " fertig"))),
+      cta("Jetzt auf dem Handy: für jeden Befund eine Antwort antippen"));
   }
 
   function vR2Reveal(animate) {
     var ids = R2ids();
     return h("div", null,
-      kicker("Prüfbericht · Runde 2"),
+      kicker("Auflösung · Runde 2"),
       h("div", { "class": "r2r" }, ids.map(function (id) {
         var q = Q(id), res = view.results[id];
         return h("div", { "class": "r2r-col" }, h("span", { "class": "k" }, q.label), h("p", { "class": "txt" }, q.text),
@@ -451,7 +478,8 @@
       return h("div", { "class": "col" + (i === 4 ? " top" : "") }, h("span", { "class": "n" }, String(n)), bar, h("span", { "class": "l" }, i + " von 4"));
     }));
     return h("div", { "class": "st-panel bilanz" },
-      h("div", null, h("h3", null, "Team-Bilanz"), h("p", null, total + " Handys mit mindestens einer Antwort. Ihre persönliche Bilanz steht jetzt als Beleg auf Ihrem Handy.")),
+      h("div", null, h("h3", null, "Team-Bilanz"), h("p", null, total + " Handys mit mindestens einer Antwort."),
+        h("p", { "class": "bil-cta" }, "🧾 Ihr persönliches Ergebnis steht jetzt auf Ihrem Handy.")),
       histo);
   }
 
@@ -590,7 +618,7 @@
         (function (cell, k) {
           if (qr && animated < 24 && !FX.reduced) {
             animated += 1;
-            FX.fly(FX.center(qr), FX.center(cell), { delay: k * 0.09, dur: 0.95, r: 8 * s, bend: -0.18,
+            FX.fly(FX.center(qr), FX.center(cell), { delay: k * 0.09, dur: 0.95, r: 8 * s, bend: -0.18, emoji: "📱",
               done: function () { cell.classList.add("on", "pop"); } });
           } else { cell.classList.add("on", "pop"); }
         })(cells[j], j - wallOn);

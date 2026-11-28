@@ -236,7 +236,7 @@ function phoneView(token, full) {
     team: nDevices(), nr: d ? d.n : null, joinedAt: d ? d.t : null,
     cueAt: state.cueAt, filmAt: state.filmAt, film: FILM, chain: CONFIG.chain,
     questions: relevant.map(publicQuestion), results: revealedResults(), hinweis: CONFIG.hinweis,
-    titles: { r1: CONFIG.round1_title, r2: CONFIG.round2_title },
+    titles: { r1: CONFIG.round1_title, r2: CONFIG.round2_title }, einfach: CONFIG.einfach,
     verlauf: verlaufView(),
   };
   if (c.final) {
@@ -262,7 +262,7 @@ function stageView() {
     devices: nDevices(), maxDevices: MAX_DEVICES, votes, r2done,
     cueAt: state.cueAt, filmAt: state.filmAt, film: FILM, chain: CONFIG.chain,
     questions: QUESTIONS.map(publicQuestion), results: revealedResults(), hinweis: CONFIG.hinweis,
-    titles: { r1: CONFIG.round1_title, r2: CONFIG.round2_title },
+    titles: { r1: CONFIG.round1_title, r2: CONFIG.round2_title }, einfach: CONFIG.einfach,
     keyConfigured: ADMIN_KEY.length > 0,
   };
   if (cue().final) {

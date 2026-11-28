@@ -5,6 +5,10 @@
   "round1_title": "Was kostet dieser Fall?",
   "round2_title": "Handeln, erst prüfen oder Modell anpassen?",
   "round2_frage": "Was folgt aus diesem Befund?",
+  "einfach": {
+    "r2_intro": "Process Mining hat drei Auffälligkeiten im Ablauf gefunden (ausgedachte Beispiele). Entscheiden Sie bei jeder, was jetzt passieren soll.",
+    "pm_satz": "Process Mining wertet die Einträge aus, die IT-Systeme bei jedem Arbeitsschritt hinterlassen – und zeigt so, wie ein Ablauf tatsächlich läuft."
+  },
   "questions": [
     {
       "id": "q1",
@@ -24,7 +28,46 @@
           ]
         ],
         "abgeleitet": "Bearbeitungszeit 20 min · Wartezeit 24 h · Durchlaufzeit 24 h 20 min",
-        "kostensatz": "Kostensatz: 48 € je Stunde"
+        "kostensatz": "Kostensatz: 48 € je Stunde",
+        "ablauf": [
+          [
+            "prüfen",
+            "15 min",
+            "arbeit"
+          ],
+          [
+            "warten",
+            "24 h",
+            "warten"
+          ],
+          [
+            "freigeben",
+            "5 min",
+            "arbeit"
+          ]
+        ],
+        "begriffe": [
+          [
+            "Bearbeitungszeit",
+            "20 min",
+            "Zeit, in der jemand an der Rechnung arbeitet"
+          ],
+          [
+            "Wartezeit",
+            "24 h",
+            "Zeit, in der die Rechnung liegen bleibt"
+          ],
+          [
+            "Durchlaufzeit",
+            "24 h 20 min",
+            "Gesamtzeit vom Anfang bis zum Ende"
+          ]
+        ],
+        "kostensatz_einfach": [
+          "Kostensatz",
+          "48 € je Stunde",
+          "Kosten für eine Stunde Arbeitszeit"
+        ]
       },
       "options": [
         {
@@ -41,7 +84,7 @@
         }
       ],
       "expected": "a",
-      "explain": "Nur die Bearbeitungszeit bindet Personal: 20 min × 48 €/h = 16 €. Die 24 Stunden Wartezeit verursachen keine Personalkosten. Folgen wie entgangenes Skonto sind gesondert zu bestimmen.",
+      "explain": "Nur die Bearbeitungszeit bindet Personal: 20 min × 48 €/h = 16 €. Die 24 Stunden Wartezeit verursachen keine Personalkosten. Folgen wie entgangenes Skonto (Preisnachlass bei schneller Zahlung) sind gesondert zu bestimmen.",
       "explain_short": "Nur die Bearbeitungszeit bindet Personal: 20 min × 48 €/h = 16 €."
     },
     {
@@ -53,15 +96,18 @@
       "options": [
         {
           "id": "handeln",
-          "label": "Handeln"
+          "label": "Handeln",
+          "hint": "Sofort eingreifen und Maßnahmen einleiten"
         },
         {
           "id": "pruefen",
-          "label": "Erst prüfen"
+          "label": "Erst prüfen",
+          "hint": "Erst klären, ob die Daten stimmen"
         },
         {
           "id": "modell",
-          "label": "Modell anpassen"
+          "label": "Modell anpassen",
+          "hint": "Die Vorgabe (den Soll-Ablauf) ändern"
         }
       ],
       "expected": "pruefen",
@@ -77,20 +123,23 @@
       "options": [
         {
           "id": "handeln",
-          "label": "Handeln"
+          "label": "Handeln",
+          "hint": "Sofort eingreifen und Maßnahmen einleiten"
         },
         {
           "id": "pruefen",
-          "label": "Erst prüfen"
+          "label": "Erst prüfen",
+          "hint": "Erst klären, ob die Daten stimmen"
         },
         {
           "id": "modell",
-          "label": "Modell anpassen"
+          "label": "Modell anpassen",
+          "hint": "Die Vorgabe (den Soll-Ablauf) ändern"
         }
       ],
       "expected": "modell",
-      "explain": "Es gibt einen sachlichen Grund (Eilfall). Dann ist eher das Referenzmodell anzupassen.",
-      "explain_short": "Es gibt einen sachlichen Grund (Eilfall). Dann ist eher das Referenzmodell anzupassen."
+      "explain": "Es gibt einen sachlichen Grund (Eilfall). Dann ist eher das Referenzmodell (der Soll-Ablauf) anzupassen.",
+      "explain_short": "Es gibt einen sachlichen Grund (Eilfall). Dann ist eher das Referenzmodell (der Soll-Ablauf) anzupassen."
     },
     {
       "id": "q2c",
@@ -101,15 +150,18 @@
       "options": [
         {
           "id": "handeln",
-          "label": "Handeln"
+          "label": "Handeln",
+          "hint": "Sofort eingreifen und Maßnahmen einleiten"
         },
         {
           "id": "pruefen",
-          "label": "Erst prüfen"
+          "label": "Erst prüfen",
+          "hint": "Erst klären, ob die Daten stimmen"
         },
         {
           "id": "modell",
-          "label": "Modell anpassen"
+          "label": "Modell anpassen",
+          "hint": "Die Vorgabe (den Soll-Ablauf) ändern"
         }
       ],
       "expected": "handeln",
@@ -201,7 +253,7 @@
   ],
   "film": {
     "lead_ms": 3000,
-    "dur_ms": 25000
+    "dur_ms": 38000
   },
   "chain": [
     "Steuerungsfrage",
@@ -217,130 +269,130 @@
         "name": "Einstieg",
         "von": 1,
         "bis": 4,
-        "ende": 110.1
+        "ende": 122.5
       },
       {
         "name": "Grundlagen und Daten",
         "von": 5,
         "bis": 6,
-        "ende": 186.2
+        "ende": 190.8
       },
       {
         "name": "Anwendung im Controlling",
         "von": 7,
         "bis": 11,
-        "ende": 431.9
+        "ende": 434.5
       },
       {
         "name": "Kritische Bewertung",
         "von": 12,
         "bis": 13,
-        "ende": 515.8
+        "ende": 517.9
       },
       {
         "name": "Fazit",
         "von": 14,
         "bis": 15,
-        "ende": 567.9
+        "ende": 569.5
       }
     ],
     "items": [
       {
         "nr": 1,
         "titel": "Film: Die Spur einer Rechnung",
-        "ende": 44.5,
+        "ende": 57.5,
         "unlock": 1
       },
       {
         "nr": 3,
         "titel": "Kennzahlen zeigen, dass es dauert – aber nicht, wo",
-        "ende": 82.0,
+        "ende": 94.5,
         "unlock": 1
       },
       {
         "nr": 4,
         "titel": "Der Maßstab: eine Kette bis zur Erfolgskontrolle",
-        "ende": 110.1,
+        "ende": 122.5,
         "unlock": 1
       },
       {
         "nr": 5,
         "titel": "Process Mining blickt in den Ablauf selbst",
-        "ende": 147.6,
+        "ende": 155.9,
         "unlock": 1
       },
       {
         "nr": 6,
         "titel": "Schon die Datenstruktur bestimmt die Kennzahl",
-        "ende": 186.2,
+        "ende": 190.8,
         "unlock": 1
       },
       {
         "nr": 7,
         "titel": "Live-Runde 1: Was kostet dieser Fall?",
-        "ende": 253.9,
+        "ende": 258.5,
         "unlock": 2,
         "live": "r1"
       },
       {
         "nr": 8,
         "titel": "Process Mining liefert Zeiten – keine Kostensätze",
-        "ende": 296.6,
+        "ende": 300.8,
         "unlock": 3
       },
       {
         "nr": 9,
         "titel": "Live-Runde 2: Handeln, erst prüfen oder Modell anpassen?",
-        "ende": 355.3,
+        "ende": 359.4,
         "unlock": 4,
         "live": "r2"
       },
       {
         "nr": 10,
         "titel": "Ein fehlendes Ereignis ist ein Prüfhinweis, kein Urteil",
-        "ende": 379.8,
+        "ende": 383.9,
         "unlock": 5
       },
       {
         "nr": 11,
         "titel": "ECE: bessere Informationen – Wirkung offen",
-        "ende": 431.9,
+        "ende": 434.5,
         "unlock": 5
       },
       {
         "nr": 12,
         "titel": "Voraussetzungen schaffen, Wirkung nachmessen",
-        "ende": 477.3,
+        "ende": 479.3,
         "unlock": 5
       },
       {
         "nr": 13,
         "titel": "Wichtigste Grenze: der Schritt vom Befund zur Maßnahme",
-        "ende": 515.8,
+        "ende": 517.9,
         "unlock": 5
       },
       {
         "nr": 14,
         "titel": "Die Antwort ist bedingt positiv",
-        "ende": 560.1,
+        "ende": 561.6,
         "unlock": 5
       },
       {
         "nr": 15,
         "titel": "Vielen Dank – Fragen und Diskussion",
-        "ende": 567.9,
+        "ende": 569.5,
         "unlock": 5
       }
     ],
     "anchors": {
       "film": 16.5,
-      "r1-open": 211.0,
-      "r1-reveal": 242.9,
-      "r2-open": 309.0,
-      "r2-reveal": 344.3
+      "r1-open": 215.7,
+      "r1-reveal": 247.5,
+      "r2-open": 313.1,
+      "r2-reveal": 348.4
     },
-    "spur_ab": 515.8,
-    "gesamt": 567.9
+    "spur_ab": 517.9,
+    "gesamt": 569.5
   },
   "fall": {
     "beleg": "4711",

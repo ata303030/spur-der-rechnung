@@ -16,9 +16,15 @@
 <body class="phone grid-bg">
 <header class="topbar">
   <svg class="wing" viewBox="0 0 12191695 6858000" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2213077 L4287819 4080510 L12191695 1394917 L12191695 6858000 L7471071 6858000 L4175656 6235294 L1592235 6858000 L0 6858000 Z" fill="#FDC300"/></svg>
-  <div class="brand"><span class="k">Controlling-Team · Live</span><span class="t">Process Mining im Controlling</span></div>
+  <div class="brand"><span class="k">Live im Hörsaal</span><span class="t">Process Mining im Controlling</span></div>
   <div class="team-pill" id="teampill" aria-live="polite"><span class="live-dot"></span><span id="teamcount">–</span></div>
-  <div class="storybar" id="storybar" aria-hidden="true"></div>
+  <ol class="journey" id="journey" aria-label="Ihr Weg durch den Vortrag">
+    <li><span class="jd" aria-hidden="true"><b>1</b></span><span class="jl">Start</span></li>
+    <li><span class="jd" aria-hidden="true"><b>2</b></span><span class="jl">Film</span></li>
+    <li><span class="jd" aria-hidden="true"><b>3</b></span><span class="jl">Runde 1</span></li>
+    <li><span class="jd" aria-hidden="true"><b>4</b></span><span class="jl">Runde 2</span></li>
+    <li><span class="jd" aria-hidden="true"><b>5</b></span><span class="jl">Ergebnis</span></li>
+  </ol>
 </header>
 <div class="ph-wrap">
   <div id="net" class="net hidden" role="status">Keine Verbindung – wird automatisch wiederhergestellt …</div>
@@ -27,8 +33,8 @@
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Ansicht">
   <div class="tabbar-in">
-    <button type="button" class="tab on" id="tab-live" data-tab="live">Live</button>
-    <button type="button" class="tab" id="tab-verlauf" data-tab="verlauf">Verlauf</button>
+    <button type="button" class="tab on" id="tab-live" data-tab="live"><span class="tab-emo" aria-hidden="true">👉</span>Jetzt</button>
+    <button type="button" class="tab" id="tab-verlauf" data-tab="verlauf"><span class="tab-emo" aria-hidden="true">🗺️</span>Ablauf</button>
   </div>
 </nav>
 <div id="filmlayer" class="filmlayer hidden" aria-label="Film"></div>

@@ -82,8 +82,12 @@ button { font: inherit; color: inherit; }
 
 /* Vollbild-Einblendung beim Rundenstart */
 .fx-takeover { position: fixed; inset: 0; z-index: 110; overflow: hidden; display: flex; align-items: center; justify-content: center;
-  animation: fxToOut 0.55s cubic-bezier(.7, 0, .25, 1) 1.25s forwards; }
-.fx-takeover.big { animation-delay: 1.75s; }
+  animation: fxToOut 0.55s cubic-bezier(.7, 0, .25, 1) 2.05s forwards; }
+.fx-takeover.big { animation-delay: 2.55s; }
+.fx-to-emoji { font-size: 54px; line-height: 1; margin-bottom: 10px; opacity: 0; animation: fxEmo 0.9s var(--spring) 0.2s forwards; }
+.fx-takeover.big .fx-to-emoji { font-size: 96px; }
+@keyframes fxEmo { 0% { opacity: 0; transform: translateY(26px) scale(0.4) rotate(-14deg); } 55% { opacity: 1; transform: translateY(-6px) scale(1.12) rotate(6deg); }
+  75% { transform: translateY(2px) scale(0.96) rotate(-3deg); } 100% { opacity: 1; transform: none; } }
 .fx-to-circle { position: absolute; left: 50%; top: 100%; width: 100vmax; height: 100vmax; margin: -50vmax 0 0 -50vmax; border-radius: 50%;
   background: var(--gelb); transform: scale(0); animation: fxToGrow 0.6s cubic-bezier(.3, .7, .2, 1) forwards; }
 .fx-to-wing { position: absolute; left: -10%; width: 120%; bottom: -6%; height: 62%; opacity: 0; animation: fxFade 0.5s ease-out 0.3s forwards; }
@@ -96,8 +100,8 @@ button { font: inherit; color: inherit; }
   animation: fadeUp 0.45s ease-out 0.45s forwards; }
 .fx-to-sub { font-size: 15px; font-weight: 700; margin-top: 10px; opacity: 0; animation: fadeUp 0.45s ease-out 0.6s forwards; }
 .fx-to-bar { width: 120px; height: 6px; border-radius: 3px; background: var(--ink); margin: 18px auto 0; transform-origin: 0 50%; transform: scaleX(0);
-  animation: fxBar 0.9s linear 0.4s forwards; }
-.fx-takeover.big .fx-to-bar { animation-duration: 1.3s; }
+  animation: fxBar 1.6s linear 0.4s forwards; }
+.fx-takeover.big .fx-to-bar { animation-duration: 2.1s; }
 @keyframes fxToGrow { to { transform: scale(3.2); } }
 @keyframes fxToOut { to { transform: translateY(-104%); } }
 @keyframes fxFade { to { opacity: 1; } }

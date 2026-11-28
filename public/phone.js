@@ -1,10 +1,13 @@
-/* Handy: Team-Ausweis, Film als zweiter Bildschirm, Live-Runden mit Einblendung, Verlauf, Beleg und eigene Spur. */
+/* Handy – selbsterklärend, auch ohne Controlling-Vorwissen:
+   oben die Schritt-Leiste (Start · Film · Runde 1 · Runde 2 · Ergebnis), darunter die Jetzt-Karte
+   (was passiert gerade, was ist zu tun), darunter der Inhalt: Team-Ausweis, Film als zweiter Bildschirm,
+   zwei Runden zum Antippen, Beleg und eigene Spur. Zweiter Reiter „Ablauf“: Fahrplan des Vortrags. */
 (function () {
   "use strict";
   var h = PM.h, icon = PM.icon;
   var $ = function (id) { return document.getElementById(id); };
   var app = $("app"), net = $("net"), toastEl = $("toast"), filmLayer = $("filmlayer"), teamCount = $("teamcount"), teamPill = $("teampill");
-  var story = $("storybar");
+  var journey = $("journey");
   var tabLive = $("tab-live"), tabVerlauf = $("tab-verlauf");
   var ls = PM.store("local");
   var TOKEN_KEY = "pm-geraet";
@@ -17,14 +20,14 @@
   var r2step = 0;
   var tab = "live";
   var ctrl = null, backoff = 0, timer = null;
-  var lastKey = "", freshVote = null, seenItems = 0, verlaufSig = "", spurSig = "";
+  var lastKey = "", freshVote = null, seenItems = 0, verlaufSig = "", spurSig = "", nowSig = "";
   var punched = null, wakeLock = null;
-  var celebrated = {}, printedFor = null;
+  var celebrated = {}, printedFor = null, lastStep = -1;
 
   function setNet(ok) { net.classList.toggle("hidden", !!ok); }
   function toast(msg) {
     toastEl.textContent = msg; toastEl.classList.remove("hidden");
-    clearTimeout(toast._t); toast._t = setTimeout(function () { toastEl.classList.add("hidden"); }, 3400);
+    clearTimeout(toast._t); toast._t = setTimeout(function () { toastEl.classList.add("hidden"); }, 3600);
   }
   function buzz(p) { if (punched) FX.buzz(p); }
   function pad3(n) { n = String(n || 0); while (n.length < 3) n = "0" + n; return n; }
@@ -95,7 +98,7 @@
     }
     checkFilm();
     if (!rendered) render();
-    updateStory();
+    updateJourney();
     flushPending();
   }
 
@@ -105,8 +108,25 @@
     var at = v.cueAt && v.cueAt[v.cue.nr];
     if (!at || PM.clock.now() - at > 8000) return;
     var r1 = v.cue.id === "r1-open", t = v.titles || {};
-    FX.takeover({ kicker: r1 ? "Auftrag 1 von 2" : "Auftrag 2 von 2", bigText: r1 ? "1" : "2",
-      title: r1 ? (t.r1 || "Was kostet dieser Fall?") : (t.r2 || "Handeln, erst prüfen oder Modell anpassen?") });
+    window.scrollTo(0, 0);
+    FX.takeover({ emoji: "👆", kicker: "Jetzt sind Sie dran", bigText: r1 ? "1" : "2", title: r1 ? "Runde 1 von 2" : "Runde 2 von 2",
+      sub: r1 ? (t.r1 || "Was kostet dieser Fall?") : (t.r2 || "Handeln, erst prüfen oder Modell anpassen?") });
+  }
+
+  // ------------------------------------------------------------ Schritt-Leiste oben (Wo bin ich?)
+  var STEP_OF = { lobby: 0, film: 1, "r1-open": 2, "r1-reveal": 2, "r2-open": 3, "r2-reveal": 4, protokoll: 4 };
+  function updateJourney() {
+    if (!journey || !view) return;
+    var cur = STEP_OF[view.cue.id] || 0;
+    var items = journey.querySelectorAll("li");
+    Array.prototype.forEach.call(items, function (li, i) {
+      li.classList.toggle("done", i < cur);
+      li.classList.toggle("cur", i === cur);
+      if (i === cur) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    journey.style.setProperty("--jp", (cur / (items.length - 1)).toFixed(3));
+    if (lastStep !== -1 && cur !== lastStep && items[cur]) FX.bump(items[cur].querySelector(".jd"));
+    lastStep = cur;
   }
 
   // ------------------------------------------------------------ Abstimmen
@@ -120,7 +140,10 @@
     buzz(18);
     if (isNew) {
       var b = app.querySelector('button.opt[data-q="' + qid + '"][data-o="' + opt + '"]');
-      if (b) FX.burst(b, { fx: 0.84, count: 20, power: 6.5, life: 1.3 });
+      if (b) {
+        FX.emojis(b, { count: 12, fy: 0.35 });                       // Controlling-Emojis: für jede Antwort gleich (kein Hinweis auf richtig/falsch)
+        FX.burst(b.querySelector(".opt-key") || b, { count: 16, power: 5.5, life: 1.1 });
+      }
     }
   }
   function flushPending() { Object.keys(pending).forEach(send); }
@@ -143,7 +166,7 @@
         if (pending[qid]) send(qid);
       } else if (res.status === 409) {
         delete pending[qid];
-        toast("Diese Runde ist bereits geschlossen.");
+        toast("Diese Runde ist schon geschlossen.");
         poll(true);
       } else if (res.status === 403) {
         delete pending[qid];
@@ -162,7 +185,7 @@
     });
   }
 
-  // ------------------------------------------------------------ Einstempeln (Vibration + Bildschirm an)
+  // ------------------------------------------------------------ Einstempeln (Bildschirm bleibt an, Vibration)
   function lockScreenOn() {
     try {
       if (navigator.wakeLock && !wakeLock) navigator.wakeLock.request("screen").then(function (l) {
@@ -180,7 +203,7 @@
       var st = stampEl();
       field.textContent = "";
       field.appendChild(st);
-      setTimeout(function () { FX.burst(st, { count: 28, power: 7.5, life: 1.6 }); }, 170);
+      setTimeout(function () { FX.burst(st, { count: 28, power: 7.5, life: 1.6 }); FX.emojis(st, { set: ["⏱️", "✅", "🗂️"], count: 6, power: 7 }); }, 170);
     }
     if (btn) btn.replaceWith(punchButton());
   }
@@ -196,6 +219,7 @@
     if (filmCtl.mode === "replay") return (performance.now() - filmCtl.t0) / 1000;
     return (PM.clock.now() - view.filmAt) / 1000;
   }
+  function filmRunning() { return !!(view && view.filmAt && (PM.clock.now() - view.filmAt) / 1000 < FILMDUR); }
   function wantLiveFilm() {
     return !!(view && !view.full && view.cue.film && view.filmAt && filmCtl.closedFor !== view.filmAt &&
       (PM.clock.now() - view.filmAt) / 1000 < FILMDUR + 0.8);
@@ -215,9 +239,10 @@
       PM.svgEl("circle", { cx: 100, cy: 100, r: r, fill: "#FFFFFF", stroke: "#E7E4D8", "stroke-width": "10" }), ring);
     var num = h("div", { "class": "cd-num" }, "3");
     var el = h("div", { "class": "countdown" },
-      h("div", { "class": "cd-k" }, "Gleichzeitig auf Leinwand und Handy"),
+      h("div", { "class": "cd-emo", "aria-hidden": "true" }, "🎬"),
+      h("div", { "class": "cd-k" }, "Gleich startet der Film"),
       h("div", { "class": "cd-ring" }, svg, num),
-      h("div", { "class": "cd-txt" }, "Gleich läuft der Film – Ihr Handy zeigt, was das System mitschreibt."));
+      h("div", { "class": "cd-txt" }, "Er läuft vorne und hier gleichzeitig. Einfach zuschauen – Sie müssen nichts tun."));
     return { el: el, ring: ring, num: num, C: C };
   }
   function fitFilm() {
@@ -270,7 +295,7 @@
     var wasLive = filmCtl.mode === "live";
     filmCtl.on = false; filmCtl.mode = null; filmCtl.host = null;
     filmLayer.classList.add("hidden"); filmLayer.textContent = "";
-    if (ended && wasLive) toast("↑ Blick nach vorn – gleich sind Sie gefragt.");
+    if (ended && wasLive) toast("👀 Film vorbei – jetzt wieder nach vorn schauen.");
     lastKey = "";
     render();
   }
@@ -290,22 +315,36 @@
   }
   function statusLine(qid) {
     if (pending[qid]) return h("p", { "class": "status wait" }, "Wird gesendet … Ihre Wahl bleibt gespeichert.");
-    if (view.me[qid]) return h("p", { "class": "status ok" }, icon("check"), h("span", null, "Gebucht. Bis zum Ende der Runde können Sie noch ändern."));
-    return h("p", { "class": "status" }, "Bitte antippen.");
+    if (view.me[qid]) return h("p", { "class": "status ok" }, icon("check"), h("span", null, "Gespeichert. Bis zur Auflösung können Sie noch umentscheiden."));
+    return h("p", { "class": "status" }, "👆 Bitte eine Antwort antippen.");
   }
   var R2ICON = { handeln: "bolt", pruefen: "search", modell: "sliders" };
+  function einfach() { return view.einfach || {}; }
+  // nur nach oben scrollen, wenn das Element hinter der Kopfzeile verschwunden ist (nie ungefragt nach unten)
+  function revealUp(sel) {
+    var el = app.querySelector(sel), bar = document.querySelector(".topbar");
+    if (!el) return;
+    var head = bar ? bar.offsetHeight : 0, r = el.getBoundingClientRect();
+    if (r.top >= head + 4) return;
+    window.scrollTo({ top: Math.max(0, r.top + window.scrollY - head - 10), behavior: FX.reduced ? "auto" : "smooth" });
+  }
 
-  // Konfetti nur einmal je Auflösung (nicht bei jedem Tab-Wechsel)
+  // Freude bei passender Antwort, ein ruhiges 💡 sonst – nur einmal je Auflösung (nicht bei jedem Tab-Wechsel)
   function celebrate(tag, el, hit, big) {
     var key = epoch + ":" + tag;
     if (celebrated[key]) return;
     celebrated[key] = true;
-    if (!hit) return;
     setTimeout(function () {
       if (!el.isConnected || tab !== "live") return;
-      if (big) FX.rain({ count: 130 });
-      else FX.burst(el, { count: 46, power: 10, fy: 0.1, spread: 2.2, angle: -Math.PI / 2, life: 2.3 });
-      buzz([30, 40, 70]);
+      if (hit === null) return;
+      if (hit) {
+        if (big) FX.rain({ count: 130, emoji: ["🎉", "🧾", "💶", "📊", "⭐"] });
+        else FX.burst(el, { count: 46, power: 10, fy: 0.1, spread: 2.2, angle: -Math.PI / 2, life: 2.3 });
+        FX.emojis(el, { set: ["🎉", "✅", "⭐", "💶"], count: big ? 10 : 8, power: 10 });
+        buzz([30, 40, 70]);
+      } else {
+        FX.emojis(el, { set: ["💡"], count: 3, power: 6, gravity: 0.12, life: 1.6, size: 34 });
+      }
     }, big ? 2150 : 1500);
   }
 
@@ -321,7 +360,7 @@
         h("div", { "class": "bar-top" },
           h("span", { "class": "bar-label" }, o.label, isMine ? h("span", { "class": "mine" }, " · Ihre Wahl") : null), val),
         h("div", { "class": "track" }, fill),
-        isExp ? h("div", { "class": "exp-note" }, "✓ im Sinne der Arbeit") : null));
+        isExp ? h("div", { "class": "exp-note" }, "✓ passt laut Seminararbeit") : null));
       if (animate) {
         setTimeout(function () {
           fill.style.width = p + "%";
@@ -338,12 +377,67 @@
     });
     return list;
   }
-  function mineLine(question, result) {
+  // Ihr Ergebnis in einem Satz (mit Emoji): 🎉 passt · 💡 laut Arbeit passt … · 🤷 nicht getippt
+  function verdict(question, result) {
     var m = view.me[question.id];
-    if (!m) return h("p", { "class": "mine-line no" }, "Sie haben hier nicht getippt.");
+    if (!m) return h("p", { "class": "verdict none" }, h("span", { "class": "v-emo", "aria-hidden": "true" }, "🤷"),
+      h("span", null, "Hier haben Sie nicht getippt – kein Problem."));
     var ok = m === result.expected;
-    return h("p", { "class": "mine-line " + (ok ? "ok" : "no") },
-      "Ihre Wahl: " + optLabel(question, m) + (ok ? " – im Sinne der Arbeit" : " – laut Arbeit nicht die passende Antwort"));
+    return h("p", { "class": "verdict " + (ok ? "ok" : "no") }, h("span", { "class": "v-emo", "aria-hidden": "true" }, ok ? "🎉" : "💡"),
+      h("span", null, ok ? ["Ihre Wahl: ", h("b", null, optLabel(question, m)), " – passt zur Seminararbeit."]
+        : ["Ihre Wahl: ", h("b", null, optLabel(question, m)), ". Laut Seminararbeit passt: ", h("b", null, optLabel(question, result.expected)), "."]));
+  }
+  function explainBox(text) { return h("div", { "class": "explain" }, h("b", null, "Warum? "), text); }
+
+  // ------------------------------------------------------------ Jetzt-Karte: was passiert gerade, was ist zu tun?
+  function nowSpec() {
+    var id = view.cue.id;
+    if (view.full) return ["🙏", "Der Raum ist voll", "Bitte verfolgen Sie die Runden vorne auf der Leinwand.", "wait"];
+    if (id === "lobby") return ["👋", "Willkommen im Controlling-Team!",
+      "Gleich startet der Vortrag. Sie müssen jetzt nichts tun – lassen Sie diese Seite einfach offen.", "wait"];
+    if (id === "film") {
+      if (filmRunning()) return ["🎬", "Der Film läuft gerade.", "Vorne auf der Leinwand – und hier auf Ihrem Handy.", "wait"];
+      return ["👂", "Zuhören – der Vortrag läuft.", "Sie müssen gerade nichts tun. Gleich kommt Runde 1: Dann wird Ihr Bildschirm gelb.", "wait"];
+    }
+    if (id === "r1-open") {
+      if (view.me.q1) return ["✅", "Ihre Wahl: " + optLabel(q("q1"), view.me.q1),
+        "Sie können noch umentscheiden, bis vorne die Auflösung kommt. Schauen Sie gern nach vorn.", "done"];
+      return ["👆", "Runde 1: Sie sind dran!", "Lesen Sie den kurzen Fall und tippen Sie unten eine Antwort an.", "you"];
+    }
+    if (id === "r1-reveal") return ["📊", "Auflösung von Runde 1",
+      "So hat der Raum geantwortet. Gleich erklärt der Vortrag, warum – danach kommt Runde 2.", "result"];
+    if (id === "r2-open") {
+      var ids = r2ids(), n = ids.filter(function (k) { return view.me[k]; }).length;
+      if (n >= ids.length) return ["✅", "Alle drei Antworten gespeichert",
+        "Ändern geht noch (Befund oben antippen). Die Auflösung kommt gleich vorne.", "done"];
+      return ["👆", "Runde 2: Sie sind dran!", "Drei kurze Fälle – tippen Sie bei jedem eine Antwort an. Erledigt: " + n + " von " + ids.length + ".", "you"];
+    }
+    if (view.cue.protokoll) return ["🗺️", "So hat der ganze Raum mitgemacht",
+      "Weiter unten: alle Wege durch den Vortrag als Prozesslandkarte – nur Summen, anonym.", "result"];
+    if (spurOpen()) return ["🗺️", "Zum Schluss: Ihre eigene Spur",
+      "Ihr Handy hat mitgeschrieben, wann Sie was getan haben – ein Ereignisprotokoll wie im Film. Gleich unter dem Beleg.", "result"];
+    return ["🧾", "Ihr Ergebnis ist da!", "Unten: Ihr Beleg und die Auflösung jedes Falls. Der Vortrag geht noch kurz weiter bis zum Fazit.", "result"];
+  }
+  function nowCard(extra) {
+    var s = nowSpec();
+    nowSig = JSON.stringify(s);
+    return h("section", { "class": "now-card " + s[3], id: "now" },
+      h("div", { "class": "now-emo", "aria-hidden": "true" }, h("span", null, s[0])),
+      h("div", { "class": "now-body" },
+        h("p", { "class": "now-k" }, s[3] === "you" ? "Jetzt · Ihre Aufgabe" : "Jetzt"),
+        h("h2", { "class": "now-t" }, s[1]),
+        h("p", { "class": "now-d" }, s[2]),
+        extra || null));
+  }
+  // nur austauschen, wenn sich der Inhalt geändert hat (sonst flackert nichts)
+  function refreshNow() {
+    var el = app.querySelector("#now");
+    if (!el || tab !== "live" || !view) return;
+    if (JSON.stringify(nowSpec()) === nowSig) return;
+    var extra = el.querySelector(".now-extra");
+    var fresh = nowCard(extra);
+    fresh.classList.add("swap");
+    el.replaceWith(fresh);
   }
 
   // ------------------------------------------------------------ Tabs
@@ -363,7 +457,7 @@
     var key = tab + ":" + view.cue.id + ":" + view.epoch + ":" + (view.cue.id === "r2-open" ? r2step : "") + ":" + (view.full ? 1 : 0);
     var animate = key !== lastKey;
     lastKey = key;
-    if (!animate && tab === "live" && !view.full && patch()) { updateVerlaufDot(); freshVote = null; return; }
+    if (!animate && tab === "live" && !view.full && patch()) { refreshNow(); updateVerlaufDot(); freshVote = null; return; }
     app.classList.toggle("no-anim", !animate);
     var y = window.scrollY;
     app.textContent = "";
@@ -411,14 +505,10 @@
   function patchRound(qid) {
     var btns = app.querySelectorAll('button.opt[data-q="' + qid + '"]');
     if (!btns.length) return false;
+    var question = q(qid);
     Array.prototype.forEach.call(btns, function (b) {
       var o = b.getAttribute("data-o"), chosen = view.me[qid] === o;
-      if (b.classList.contains("chosen") !== chosen) {
-        b.classList.toggle("chosen", chosen);
-        b.setAttribute("aria-pressed", chosen ? "true" : "false");
-        b.removeChild(b.lastChild);
-        b.appendChild(chosen ? h("span", { "class": "opt-stamp fresh" }, "GEBUCHT") : h("span", { "class": "opt-go" }, "Buchen"));
-      }
+      if (b.classList.contains("chosen") !== chosen) refreshOpt(b, question);
     });
     var st = app.querySelector(".status");
     if (st) st.replaceWith(statusLine(qid));
@@ -426,8 +516,9 @@
   }
 
   function viewFull() {
-    return h("section", { "class": "card center" }, h("h1", null, "Der Raum ist voll"),
-      h("p", { "class": "lead" }, "Es können höchstens 400 Geräte mitmachen. Bitte verfolgen Sie die Runden auf der Leinwand."));
+    return h("div", null, nowCard(),
+      h("section", { "class": "card center" }, h("h1", null, "Der Raum ist voll"),
+        h("p", { "class": "lead" }, "Es können höchstens 400 Geräte mitmachen. Bitte verfolgen Sie die Runden auf der Leinwand.")));
   }
 
   function badge() {
@@ -452,7 +543,7 @@
 
   function teamTxt(n) {
     return h("div", { "class": "team-txt" }, n === 1 ? "Person im Controlling-Team" : "Personen im Controlling-Team",
-      h("small", null, n === 1 ? "Sie sind die erste – die Leinwand zählt mit." : "Die Leinwand zählt mit."));
+      h("small", null, n === 1 ? "Sie sind die erste Person – vorne zählt die Leinwand mit." : "Alle im Raum bilden zusammen ein Team. Vorne zählt die Leinwand mit."));
   }
   function dotsEl(n, prevN) {
     var show = Math.min(n, 60), prev = prevN === null ? show : Math.min(prevN, 60);
@@ -479,90 +570,142 @@
     FX.odometer(card.querySelector(".team-num"), n);
     card.querySelector(".team-dots").replaceWith(dotsEl(n, prevN));
     card.querySelector(".team-txt").replaceWith(teamTxt(n));
-    if (n > prevN) FX.floatText(card, "+" + (n - prevN));
+    if (n > prevN) FX.floatText(card, "+" + (n - prevN) + " 📱");
     card.setAttribute("data-n", String(n));
   }
 
-  function stepLi(ic, title, sub) {
-    return h("li", null, h("span", { "class": "si" }, icon(ic)), h("div", null, h("b", null, title), h("small", null, sub)));
+  function howto() {
+    var items = [["🎬", "Film ansehen", "läuft vorne – und gleichzeitig hier auf dem Handy"],
+      ["👆", "Runde 1", "ein kurzer Fall · eine Antwort antippen"],
+      ["👆", "Runde 2", "drei kurze Fälle · je eine Antwort antippen"],
+      ["🧾", "Ergebnis", "Ihr persönlicher Beleg erscheint hier"]];
+    return h("section", { "class": "card" },
+      h("p", { "class": "label" }, "So funktioniert’s"),
+      h("ol", { "class": "howto" }, items.map(function (x, i) {
+        return h("li", null, h("span", { "class": "hw-n" }, String(i + 1)), h("span", { "class": "hw-emo", "aria-hidden": "true" }, x[0]),
+          h("div", null, h("b", null, x[1]), h("small", null, x[2])));
+      })),
+      h("p", { "class": "hint-y" }, h("span", { "aria-hidden": "true" }, "💡"), h("span", null, "Wenn Sie dran sind, wird Ihr Bildschirm gelb. Dann einfach antippen.")),
+      h("p", { "class": "small-note" }, "Anonym: kein Name, kein Login. Es geht ums Mitdenken, nicht um Noten."));
   }
   function viewLobby() {
     return h("div", null,
-      h("div", { "class": "hero" },
-        h("p", { "class": "eyebrow" }, h("span", { "class": "live-dot" }), "Live · Seminar Controlling"),
-        h("h1", null, "Willkommen im ", h("span", { "class": "hl" }, "Controlling-Team"), ".")),
+      nowCard(),
+      howto(),
+      h("p", { "class": "section-k" }, "Ihr Team-Ausweis – eine Zufallsnummer, kein Name"),
       badge(),
       punchButton(),
-      h("section", { "class": "card" },
-        h("p", { "class": "label" }, "So läuft es"),
-        h("ol", { "class": "steps3" },
-          stepLi("film", "Der Film", "läuft auf der Leinwand – und gleichzeitig hier"),
-          stepLi("bolt", "Auftrag 1", "eine Frage · nur Tippen"),
-          stepLi("sliders", "Auftrag 2", "drei Befunde · nur Tippen")),
-        h("p", { "class": "small-note" }, "Lassen Sie diese Seite offen. Ihr Handy meldet sich, wenn Sie gefragt sind.")),
+      h("p", { "class": "punch-help" }, punched ? "Ihr Bildschirm bleibt an, solange diese Seite offen ist."
+        : "Freiwillig: Einstempeln hält Ihren Bildschirm an, damit Sie nichts verpassen."),
       teamWall());
   }
 
+  function pmSatz() {
+    var s = einfach().pm_satz;
+    return s ? h("section", { "class": "card idea" }, h("p", { "class": "label" }, "Process Mining in einem Satz"),
+      h("p", { "class": "idea-t" }, h("span", { "class": "idea-emo", "aria-hidden": "true" }, "🔍"), h("span", null, s))) : null;
+  }
   function viewAfterFilm() {
-    var running = view.filmAt && (PM.clock.now() - view.filmAt) / 1000 < FILMDUR;
+    var running = filmRunning();
+    var extra = running ? h("div", { "class": "now-extra" }, h("button", { type: "button", "class": "btn wide", id: "replay",
+      onclick: function () { filmCtl.closedFor = 0; checkFilm(); } }, icon("play"), "Film hier ansehen")) : null;
     return h("div", null,
-      h("section", { "class": "card" },
-        h("p", { "class": "label" }, running ? "Film läuft" : "Film · Die Spur einer Rechnung"),
-        h("h2", null, running ? "Der Film läuft gerade auf der Leinwand." : "Gleich: Auftrag 1."),
-        h("p", { "class": "lead" }, running ? "Tippen Sie auf „Ansehen“, um den zweiten Bildschirm wieder zu öffnen."
-          : "Ihr Handy meldet sich, sobald die Runde startet. Bis dahin finden Sie unter „Verlauf“ den Fahrplan des Vortrags."),
-        h("button", { type: "button", "class": "btn wide", id: "replay", onclick: running ? function () { filmCtl.closedFor = 0; checkFilm(); } : replayFilm },
-          icon(running ? "play" : "replay"), running ? "Ansehen" : "Intro noch einmal ansehen")),
-      badgeMini(),
+      nowCard(extra),
+      pmSatz(),
+      running ? null : h("section", { "class": "card" },
+        h("p", { "class": "label" }, "Film verpasst?"),
+        h("button", { type: "button", "class": "btn wide", id: "replay", onclick: replayFilm }, icon("replay"),
+          "Film noch einmal ansehen (" + Math.round(FILMDUR) + " s)")),
       teamWall());
   }
-  function badgeMini() {
-    return h("section", { "class": "card" },
-      h("p", { "class": "label" }, "Ihr Ausweis"),
-      h("p", { "class": "lead" }, "Team-Nr. ", h("b", { "class": "mono" }, pad3(view.nr)), " · ausgestellt ", h("span", { "class": "mono" }, PM.fmtTime(view.joinedAt))));
+
+  function missionHead(n) {
+    return h("div", { "class": "mission-head" }, h("span", { "class": "live-dot" }), "Runde " + n + " von 2",
+      h("span", { "class": "tag" }, "läuft"));
   }
 
-  function missionHead(n, tagText) {
-    return h("div", { "class": "mission-head" }, h("span", { "class": "live-dot" }), "Auftrag " + n + " von 2",
-      h("span", { "class": "tag" }, tagText));
+  function stampNode(fresh) { return h("span", { "class": "opt-stamp" + (fresh ? " fresh" : "") }, "✓ GEWÄHLT"); }
+  function keyNode(b, i, chosen) {
+    if (chosen) return icon("check");
+    var ic = b ? b.getAttribute("data-icon") : null;
+    return ic ? icon(ic) : document.createTextNode("ABC".charAt(i));
   }
-
-  function optButton(question, o, i, keyContent, onTap) {
-    var chosen = view.me[question.id] === o.id;
+  function optButton(question, o, i, keyIcon, onTap) {
+    var chosen = view.me[question.id] === o.id, fresh = freshVote === question.id + ":" + o.id;
+    var key = h("span", { "class": "opt-key" }, chosen ? icon("check") : (keyIcon ? icon(keyIcon) : "ABC".charAt(i)));
+    var label = h("span", { "class": "opt-label" }, h("b", null, o.label), o.hint ? h("small", null, o.hint) : null,
+      o.hint && chosen ? stampNode(fresh) : null);
     return h("button", {
-      type: "button", "class": "opt" + (chosen ? " chosen" : ""), "aria-pressed": chosen ? "true" : "false",
-      "data-q": question.id, "data-o": o.id, onclick: onTap
-    }, h("span", { "class": "opt-key" }, keyContent), h("span", { "class": "opt-label" }, o.label),
-      chosen ? h("span", { "class": "opt-stamp" + (freshVote === question.id + ":" + o.id ? " fresh" : "") }, "GEBUCHT")
-        : h("span", { "class": "opt-go" }, "Buchen"));
+      type: "button", "class": "opt" + (o.hint ? " has-hint" : "") + (chosen ? " chosen" : ""), "aria-pressed": chosen ? "true" : "false",
+      "data-q": question.id, "data-o": o.id, "data-i": String(i), "data-icon": keyIcon || null, onclick: onTap
+    }, key, label, o.hint ? null : (chosen ? stampNode(fresh) : h("span", { "class": "opt-go" }, "Antippen")));
+  }
+  function refreshOpt(b, question) {
+    var i = parseInt(b.getAttribute("data-i"), 10), o = question.options[i];
+    var chosen = view.me[question.id] === o.id, fresh = freshVote === question.id + ":" + o.id;
+    b.classList.toggle("chosen", chosen);
+    b.setAttribute("aria-pressed", chosen ? "true" : "false");
+    var key = b.querySelector(".opt-key");
+    key.textContent = ""; key.appendChild(keyNode(b, i, chosen));
+    var old = b.querySelector(".opt-stamp, .opt-go");
+    if (old) old.parentNode.removeChild(old);
+    if (o.hint) { if (chosen) b.querySelector(".opt-label").appendChild(stampNode(fresh)); }
+    else b.appendChild(chosen ? stampNode(fresh) : h("span", { "class": "opt-go" }, "Antippen"));
+  }
+
+  // Der Fall in Bildern: gelb = gearbeitet, schraffiert = gewartet (wie im Film)
+  function caseBox(question) {
+    var k = question.kontext || {}, tab1 = k.tabelle || [];
+    var start = tab1.length ? tab1[0][1].split("–")[0].trim() : "";
+    var lastRow = tab1.length ? tab1[tab1.length - 1][1] : "";
+    var end = lastRow ? lastRow.split(",")[0] + ", " + (lastRow.split("–")[1] || "").replace("Uhr", "").trim() : "";
+    var flow = h("div", { "class": "cf", "aria-label": "Ablauf des Falls" }, (k.ablauf || []).map(function (a) {
+      return h("div", { "class": "cf-seg " + (a[2] === "warten" ? "wait" : "work") }, h("b", null, a[0]), h("span", null, a[1]));
+    }));
+    var terms = h("dl", { "class": "terms" }, (k.begriffe || []).map(function (b) {
+      return h("div", { "class": "term" }, h("dt", null, h("span", null, b[0]), h("b", null, b[1])), h("dd", null, b[2]));
+    }));
+    var ks = k.kostensatz_einfach;
+    return h("div", { "class": "case" },
+      h("div", { "class": "case-head" }, h("b", null, "Rechnung 4711"), h("span", null, question.kennzeichnung)),
+      flow,
+      h("div", { "class": "cf-ends" }, h("span", null, start), h("span", null, end)),
+      h("p", { "class": "cf-legend" }, h("i", { "class": "lg work" }), "gearbeitet", h("i", { "class": "lg wait" }), "gewartet",
+        h("span", { "class": "cf-note" }, "schematisch")),
+      terms,
+      ks ? h("div", { "class": "term rate-term" }, h("dt", null, h("span", null, "💶 " + ks[0]), h("b", null, ks[1])), h("dd", null, ks[2])) : null,
+      h("details", { "class": "case-details" }, h("summary", null, "Genaue Zeitstempel"),
+        h("table", null, h("tbody", null, tab1.map(function (r) { return h("tr", null, h("td", null, r[0]), h("td", null, r[1])); })))));
   }
 
   function viewR1Open() {
-    var question = q("q1"), k = question.kontext;
-    return h("section", { "class": "card mission" },
-      missionHead(1, "Runde läuft"),
-      h("div", { "class": "doc" },
-        h("div", { "class": "doc-head" }, h("b", null, "Beleg 4711"), h("span", null, question.kennzeichnung)),
-        h("table", null, h("tbody", null, k.tabelle.map(function (r) { return h("tr", null, h("td", null, r[0]), h("td", null, r[1])); }))),
-        h("div", { "class": "chips" }, k.abgeleitet.split(" · ").map(function (c) { return h("span", { "class": "chip" }, c); }))),
-      h("span", { "class": "rate" }, k.kostensatz),
-      h("p", { "class": "q" }, question.text),
-      h("div", { "class": "opts" }, question.options.map(function (o, i) {
-        return optButton(question, o, i, "ABC"[i], function () { vote("q1", o.id); });
-      })),
-      statusLine("q1"));
+    var question = q("q1");
+    return h("div", null,
+      nowCard(),
+      h("section", { "class": "card mission" },
+        missionHead(1),
+        h("p", { "class": "q" }, h("span", { "class": "q-emo", "aria-hidden": "true" }, "❓"), h("span", null, question.text)),
+        caseBox(question),
+        h("p", { "class": "subq" }, "Ihre Antwort – bitte antippen:"),
+        h("div", { "class": "opts" }, question.options.map(function (o, i) {
+          return optButton(question, o, i, null, function () { vote("q1", o.id); });
+        })),
+        statusLine("q1")));
   }
 
   function viewR1Reveal(animate) {
-    var question = q("q1"), res = view.results.q1, ml = mineLine(question, res);
-    if (animate) celebrate("r1", ml, !!view.me.q1 && view.me.q1 === res.expected, false);
-    return h("section", { "class": "card" },
-      h("p", { "class": "label" }, "Prüfbericht · Runde 1"),
-      h("h2", { "class": "small" }, question.text),
-      bars(question, res, view.me.q1, animate),
-      h("p", { "class": "explain" }, res.explain),
-      ml,
-      h("p", { "class": "small-note" }, "Gleich folgt Auftrag 2. " + view.hinweis));
+    var question = q("q1"), res = view.results.q1, vd = verdict(question, res);
+    if (animate) celebrate("r1", vd, view.me.q1 ? view.me.q1 === res.expected : null, false);
+    return h("div", null,
+      nowCard(),
+      h("section", { "class": "card" },
+        h("p", { "class": "label" }, "Auflösung · Runde 1"),
+        h("h2", { "class": "small" }, question.text),
+        vd,
+        h("p", { "class": "label plain sub" }, "So hat der Raum geantwortet"),
+        bars(question, res, view.me.q1, animate),
+        explainBox(res.explain),
+        h("p", { "class": "small-note" }, view.hinweis)));
   }
 
   function viewR2Open() {
@@ -572,7 +715,7 @@
       return h("button", {
         type: "button", "class": "step" + (i === r2step ? " cur" : "") + (done ? " done" : ""),
         "aria-label": qq.label + (done ? " (entschieden)" : ""), onclick: function () { r2step = i; render(); }
-      }, ["I", "II", "III"][i], done ? icon("check") : null);
+      }, h("span", { "class": "step-k" }, "Befund"), h("span", null, ["I", "II", "III"][i], done ? icon("check") : null));
     }));
     var body;
     if (r2step >= ids.length) {
@@ -583,17 +726,20 @@
           return h("li", null, h("button", { type: "button", onclick: function () { r2step = i; render(); } },
             h("span", null, qq.label), h("b", null, view.me[id] ? optLabel(qq, view.me[id]) : "noch offen")));
         })),
-        h("p", { "class": "small-note" }, "Zum Ändern einen Befund antippen. Die Auflösung kommt gleich."),
+        h("p", { "class": "small-note" }, "Zum Ändern einen Befund antippen. Die Auflösung kommt gleich vorne."),
         Object.keys(pending).length ? h("p", { "class": "status wait" }, "Wird gesendet …") : null);
     } else {
       var id = ids[r2step], qq = q(id);
       body = h("div", null,
-        h("div", { "class": "finding" }, h("div", { "class": "finding-k" }, qq.label + " · hypothetischer Befund"), h("p", null, qq.text)),
-        h("p", { "class": "subq" }, "Was folgt daraus?"),
+        h("div", { "class": "finding" }, h("div", { "class": "finding-k" }, qq.label + " von III · ausgedachtes Beispiel"), h("p", null, qq.text)),
+        h("p", { "class": "subq" }, "Was soll jetzt passieren? Bitte antippen:"),
         h("div", { "class": "opts" }, qq.options.map(function (o, i) {
-          return optButton(qq, o, i, icon(R2ICON[o.id] || "check"), function () {
+          return optButton(qq, o, i, R2ICON[o.id] || "check", function () {
             vote(id, o.id);
-            setTimeout(function () { if (view && view.cue.id === "r2-open") { r2step = Math.min(ids.length, r2step + 1); render(); } }, 520);
+            // kurz stehen lassen (Stempel + Emojis), dann zum nächsten Befund
+            setTimeout(function () {
+              if (view && view.cue.id === "r2-open" && r2step === ids.indexOf(id)) { r2step = Math.min(ids.length, r2step + 1); render(); revealUp(".card.mission .stepper"); }
+            }, 1100);
           });
         })),
         statusLine(id),
@@ -601,7 +747,12 @@
           r2step > 0 ? h("button", { type: "button", "class": "linkish", onclick: function () { r2step -= 1; render(); } }, "‹ Zurück") : h("span"),
           view.me[id] ? h("button", { type: "button", "class": "linkish", onclick: function () { r2step += 1; render(); } }, "Weiter ›") : h("span")));
     }
-    return h("section", { "class": "card mission" }, missionHead(2, "Runde läuft"), steps, body);
+    var intro = einfach().r2_intro;
+    return h("div", null,
+      nowCard(),
+      h("section", { "class": "card mission" }, missionHead(2),
+        intro ? h("p", { "class": "intro" }, intro) : null,
+        steps, body));
   }
 
   // ------------------------------------------------------------ Beleg, eigene Spur, Raum
@@ -635,12 +786,12 @@
       lines,
       h("hr", { "class": "rc-sep" }),
       h("div", { "class": "rc-sum" }, h("span", null, "Ihre Bilanz"), big),
-      h("p", { "class": "rc-note" }, s.answered ? "Sie lagen bei " + s.correct + " von " + s.total + " richtig. „Richtig“ heißt: so, wie es die Arbeit nahelegt (Tabelle 1 und die drei Prüffragen)."
+      h("p", { "class": "rc-note" }, s.answered ? s.correct + " von " + s.total + " Antworten passen zur Seminararbeit (Tabelle 1 und die drei Prüffragen)."
         : "Sie haben nicht mitgetippt – kein Problem."),
       h("div", { "class": "rc-code" }, PM.barcode(token + "beleg"), h("span", null, "PM-" + pad3(view.nr) + "-BILANZ")),
-      h("p", { "class": "rc-thanks" }, "Danke fürs Mitcontrollen."),
+      h("p", { "class": "rc-thanks" }, "Danke fürs Mitcontrollen. 🧾"),
       s.answered ? h("div", { "class": "rc-seal", "aria-hidden": "true" }, h("span", null, "GEPRÜFT"), h("b", null, s.correct + "/" + s.total), h("span", null, "BILANZ")) : null);
-    if (fresh) celebrate("bilanz", rc, s.correct > 0, s.answered > 0 && s.correct === s.total);
+    if (fresh) celebrate("bilanz", rc, s.answered ? s.correct > 0 : null, s.answered > 0 && s.correct === s.total);
     return h("div", { "class": "print-wrap" }, h("div", { "class": "printer", "aria-hidden": "true" }, h("span", { "class": "led" })), rc);
   }
 
@@ -655,8 +806,8 @@
     return at !== null && PM.clock.now() >= at;
   }
   var EV = {
-    join: ["Beigetreten", "Team-Ausweis ausgestellt"], film: ["Film gestartet", "live dabei"],
-    "r1-open": ["Runde 1 geöffnet", "Systemereignis"], q1: ["Runde 1 gebucht", ""],
+    join: ["Beigetreten", "Team-Ausweis bekommen"], film: ["Film gestartet", "live dabei"],
+    "r1-open": ["Runde 1 geöffnet", "Systemereignis"], q1: ["Runde 1 beantwortet", ""],
     "r2-open": ["Runde 2 geöffnet", "Systemereignis"], q2a: ["Befund I entschieden", ""], q2b: ["Befund II entschieden", ""],
     q2c: ["Befund III entschieden", ""], bilanz: ["Bilanz erhalten", "Beleg gedruckt"]
   };
@@ -666,9 +817,9 @@
       var at = spurUnlockAt();
       return h("section", { "class": "card spur-slot" },
         h("p", { "class": "label" }, "Ihre Spur durch diesen Vortrag"),
-        h("div", { "class": "lockbox" }, h("div", { "class": "lk" }, icon("lock")),
+        h("div", { "class": "lockbox" }, h("div", { "class": "lk", "aria-hidden": "true" }, "🔒"),
           h("div", null, h("b", null, "Wird zum Fazit freigeschaltet."),
-            h("p", { "class": "small-note" }, "Ihr Handy hat ein Ereignisprotokoll geschrieben – wie die Rechnung im Film." +
+            h("p", { "class": "small-note" }, "Dann sehen Sie hier, wann Sie was getan haben – wie die Rechnung im Film." +
               (at ? " Etwa ab " + PM.fmtTime(at, false) + " Uhr." : "")))));
     }
     if (!sp) return null;
@@ -689,6 +840,7 @@
     return h("section", { "class": "card spur-slot" },
       h("p", { "class": "label" }, "Ihre Spur durch diesen Vortrag"),
       h("h2", null, "Fall Nr. " + pad3(sp.nr) + " – Ihr Ereignisprotokoll"),
+      h("p", { "class": "small-note" }, "Wie bei der Rechnung im Film: Jede Zeile ist ein Ereignis mit Zeitstempel."),
       h("table", { "class": "log" }, h("tbody", null, rows)),
       h("div", { "class": "kpis" },
         h("div", { "class": "kpi y" }, h("div", { "class": "kpi-k" }, "Bearbeitung"), h("div", { "class": "kpi-v" }, PM.fmtDur(work))),
@@ -710,10 +862,11 @@
     return h("section", { "class": "card raum-slot" },
       h("p", { "class": "label" }, "Der ganze Raum · Prozesslandkarte"),
       h("h2", { "class": "small" }, "So sieht das Ereignisprotokoll dieses Vortrags aus"),
+      h("p", { "class": "small-note" }, "Process Mining mit den Daten dieses Raums: So sind alle gemeinsam durch den Vortrag gegangen."),
       h("div", { "class": "pmap" },
         h("div", { "class": "pnode start" }, h("span", null, "Beitritt"), h("b", null, String(r.team))),
         h("div", { "class": "pedge" + (r.r1 ? " thick" : "") }, toks(r.r1), h("b", null, r.r1 + " "), "weiter zu Runde 1"),
-        h("div", { "class": "pnode" }, h("span", null, "Runde 1 gebucht"), h("b", null, String(r.r1))),
+        h("div", { "class": "pnode" }, h("span", null, "Runde 1 beantwortet"), h("b", null, String(r.r1))),
         h("div", { "class": "pedge" + (r.r2all ? " thick" : "") }, toks(r.r2all), "Median bis zur Stimme: ", h("b", null, PM.fmtDur(r.median_r1)),
           r.umentschieden.r1 ? " · " + r.umentschieden.r1 + "× umentschieden" : ""),
         h("div", { "class": "pnode" }, h("span", null, "Runde 2 komplett"), h("b", null, String(r.r2all))),
@@ -734,23 +887,25 @@
     var cards = r2ids().map(function (id) {
       var qq = q(id), res = view.results[id];
       return h("section", { "class": "card" },
-        h("p", { "class": "label" }, "Prüfbericht · " + qq.label),
-        h("p", { "class": "lead" }, qq.text),
+        h("p", { "class": "label" }, "Auflösung · " + qq.label),
+        h("p", { "class": "lead finding-text" }, qq.text),
+        verdict(qq, res),
+        h("p", { "class": "label plain sub" }, "So hat der Raum geantwortet"),
         bars(qq, res, view.me[id], animate),
-        h("p", { "class": "explain" }, res.explain),
-        mineLine(qq, res));
+        explainBox(res.explain));
     });
     var q1 = q("q1"), r1 = view.results.q1;
     var recap = h("section", { "class": "card" },
       h("p", { "class": "label" }, "Runde 1 zum Nachlesen"),
       h("p", { "class": "lead" }, q1.text),
-      h("p", { "class": "explain" }, r1.explain_short),
-      mineLine(q1, r1));
+      verdict(q1, r1),
+      explainBox(r1.explain_short));
     spurSig = spurOpen() ? "open" : "closed";
-    return h("div", null, receipt(), spurCard() || h("div", { "class": "spur-slot" }), raumCard(), cards, recap);
+    return h("div", null, nowCard(), receipt(), spurCard() || h("div", { "class": "spur-slot" }), raumCard(), cards, recap,
+      h("p", { "class": "small-note center" }, view.hinweis));
   }
 
-  // ------------------------------------------------------------ Verlauf
+  // ------------------------------------------------------------ Ablauf (Fahrplan des Vortrags)
   var ANCHOR_CUES = [["film", 1], ["r1-open", 2], ["r1-reveal", 3], ["r2-open", 4], ["r2-reveal", 5]];
   function planPos() {
     var v = view.verlauf, ca = view.cueAt || {}, n = view.cue.nr;
@@ -780,23 +935,6 @@
     if (p === null) nowNr = null;
     return { p: p, states: states, nowNr: nowNr };
   }
-  // Fahrplan-Leiste oben (fünf Abschnitte, füllt sich mit dem Vortrag)
-  function updateStory() {
-    if (!view || !view.verlauf || !story) return;
-    var v = view.verlauf, p = planPos(), secs = v.sections || [];
-    if (story.children.length !== secs.length) {
-      story.textContent = "";
-      secs.forEach(function (s) { story.appendChild(h("i", { title: s.name }, h("b"))); });
-    }
-    var start = 0;
-    secs.forEach(function (s, i) {
-      var end = s.ende || v.gesamt, seg = story.children[i];
-      var f = p === null ? 0 : Math.max(0, Math.min(1, (p - start) / Math.max(1, end - start)));
-      seg.firstChild.style.transform = "scaleX(" + f.toFixed(3) + ")";
-      seg.classList.toggle("now", f > 0 && f < 1);
-      start = end;
-    });
-  }
   function updateVerlaufDot() {
     if (!view || !view.verlauf) return;
     var m = verlaufModel(), visible = 0;
@@ -819,11 +957,12 @@
     var pfill = h("i");
     pfill.style.width = (m.p !== null ? Math.min(100, m.p / v.gesamt * 100) : 0).toFixed(1) + "%";
     var head = h("section", { "class": "card" },
-      h("p", { "class": "label" }, "Fahrplan des Vortrags"),
+      h("p", { "class": "label" }, "Ablauf des Vortrags"),
       h("h2", { "class": "small" }, m.p === null ? "Gleich geht es los." : "Vom Befund bis zur Erfolgskontrolle"),
+      h("p", { "class": "small-note" }, "Der Vortrag folgt einer Kette in sechs Schritten – von der Steuerungsfrage bis zur Erfolgskontrolle. Gelb = schon besprochen."),
       chain, chainNow,
       h("div", { "class": "pbar" }, pfill),
-      h("p", { "class": "small-note" }, "Die Kernaussagen erscheinen hier, sobald sie im Vortrag gezeigt wurden."));
+      h("p", { "class": "small-note" }, "Darunter erscheinen die Kernaussagen, sobald sie vorne gezeigt wurden – zum Nachlesen."));
     var tl = h("section", { "class": "card" });
     v.sections.forEach(function (sec) {
       var its = v.items.filter(function (it) { return it.nr >= sec.von && it.nr <= sec.bis; });
@@ -856,7 +995,7 @@
     verlaufSig = JSON.stringify([m.nowNr, m.states, v.items.length]);
     var played = view.filmAt && PM.clock.now() > view.filmAt;
     return h("div", null, head, tl,
-      played ? h("button", { type: "button", "class": "btn wide", onclick: replayFilm }, icon("replay"), "Intro noch einmal ansehen") : null);
+      played ? h("button", { type: "button", "class": "btn wide", onclick: replayFilm }, icon("replay"), "Film noch einmal ansehen") : null);
   }
   function countSlides(sec) {
     var n = 0;
@@ -864,18 +1003,20 @@
     return n;
   }
 
-  // Zeitabhängige Teile (Verlauf, Fahrplan-Leiste, Freischaltung der Spur) regelmäßig prüfen – nur neu zeichnen, wenn sich etwas ändert
+  // Zeitabhängige Teile (Ablauf, Jetzt-Karte, Freischaltung der Spur) regelmäßig prüfen – nur neu zeichnen, wenn sich etwas ändert
   setInterval(function () {
-    if (!view) return;
-    updateStory();
-    if (filmCtl.on) return;
+    if (!view || filmCtl.on) return;
     if (tab === "verlauf") {
       var m = verlaufModel();
       var sig = JSON.stringify([m.nowNr, m.states, view.verlauf.items.length]);
       if (sig !== verlaufSig) render();
     } else if (view.cue.final) {
       if ((spurOpen() ? "open" : "closed") !== spurSig) render();
-    }
+      else refreshNow();
+    } else if (view.cue.id === "film") {
+      var running = filmRunning();
+      if (running !== !!app.querySelector("#now.wait .now-extra")) { lastKey = ""; render(); }
+    } else refreshNow();
     updateVerlaufDot();
   }, 2000);
 

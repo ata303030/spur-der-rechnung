@@ -63,7 +63,7 @@
     var filmInfo = null;
     if (c.id === "film" && view.filmAt) {
       var t = (PM.clock.now() - view.filmAt) / 1000;
-      filmInfo = h("p", { "class": "small-note" }, t < 0 ? "Countdown läuft …" : t < 25 ? "Film läuft (" + Math.floor(t) + " s von 25)." : "Film beendet.");
+      filmInfo = h("p", { "class": "small-note" }, t < 0 ? "Countdown läuft …" : t < view.film.dur_ms / 1000 ? "Film läuft (" + Math.floor(t) + " s von " + Math.round(view.film.dur_ms / 1000) + ")." : "Film beendet.");
     }
     app.appendChild(h("section", { "class": "card desk-now" },
       h("p", { "class": "label" }, "Jetzt"),

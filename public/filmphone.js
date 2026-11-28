@@ -1,13 +1,32 @@
 /*
- * Handy-Film „Die Spur einer Rechnung – zweiter Bildschirm“ (25 s).
+ * Handy-Film „Die Spur einer Rechnung“ (38 s).
  * Läuft zeitgleich mit dem Film auf der Leinwand: Die Takte (Einträge, Ereignisprotokoll, Spalten,
  * Prozesslandkarte, Schlussfrage) liegen auf denselben Sekunden wie im Leinwandfilm.
+ * Die Bewegungen sind auf einer 25-s-Achse choreografiert; WARP streckt sie wie im Leinwandfilm
+ * (build/film/film.html) auf 38 s – lange Lesepausen, Bewegungen nur etwas langsamer.
  * render(t) ist deterministisch – dieselbe Funktion läuft live auf dem Handy und beim Rendern der Vorschau.
  * Inhalt: nur der fiktive Rechnungsfall aus Tabelle 1 der Arbeit, ohne Bewertung und ohne Kosten.
  */
 (function (root) {
   "use strict";
-  var W = 360, H = 640, DUR = 25;
+  var W = 360, H = 640, DUR = 38;
+  var WARP = [[0, 0], [2.6, 1.4], [4.1, 2.7], [9.7, 6.5], [12.7, 7.6], [16.6, 10.6], [17.6, 11.0],
+              [21.2, 12.8], [23.0, 13.3], [29.0, 17.9], [32.4, 19.6], [35.4, 22.5], [38, 25]];
+  function warp(T) {
+    if (T <= 0) return 0;
+    for (var i = 1; i < WARP.length; i++) {
+      var a = WARP[i - 1], b = WARP[i];
+      if (T <= b[0]) return a[1] + (b[1] - a[1]) * (T - a[0]) / (b[0] - a[0]);
+    }
+    return 25;
+  }
+  function unwarp(t) {
+    for (var i = 1; i < WARP.length; i++) {
+      var a = WARP[i - 1], b = WARP[i];
+      if (t <= b[1]) return a[0] + (b[0] - a[0]) * (t - a[1]) / (b[1] - a[1]);
+    }
+    return DUR;
+  }
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   var ease = function (p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
   var easeOut = function (p) { return 1 - Math.pow(1 - p, 3); };
@@ -22,7 +41,8 @@
     { src: "FREIGABE-TABELLE", act: "Freigabe begonnen", row: "Rechnung freigeben", ph: "Start", time: "11.03. 09:15", tin: 4.8 },
     { src: "FREIGABE-TABELLE", act: "freigegeben", row: "Rechnung freigeben", ph: "Ende", time: "11.03. 09:20", tin: 5.7 }
   ];
-  var BEATS = [3.0, 3.9, 4.8, 5.7, 11.0, 11.6, 12.2, 17.1];
+  // Takte (für kurzes Vibrieren): neue Einträge, Spalten, Wartezeit – in Filmzeit umgerechnet
+  var BEATS = [3.0, 3.9, 4.8, 5.7, 11.0, 11.6, 12.2, 17.1].map(function (t) { return Math.round(unwarp(t) * 100) / 100; });
 
   function el(tag, cls, text, parent) {
     var e = document.createElement(tag);
@@ -51,9 +71,9 @@
 
     // Titel
     var title = el("div", "pf-title", null, rootEl);
-    el("div", "pf-kicker", "Zweiter Bildschirm", title);
+    el("div", "pf-kicker", "Kurzfilm · " + DUR + " Sekunden", title);
     el("div", "pf-h1", "Die Spur einer Rechnung", title);
-    el("div", "pf-sub", "Was das System über Beleg 4711 mitschreibt", title);
+    el("div", "pf-sub", "Was ein System über eine einzige Rechnung notiert. Einfach zuschauen – Sie müssen nichts tun.", title);
 
     // Hintergrund: viele Tabellen
     var noise = el("div", "pf-noise", null, rootEl);
@@ -67,11 +87,11 @@
 
     // Kopfzeilen
     var head1 = el("div", "pf-head", null, rootEl);
-    el("span", "pf-head-k", "Eingang", head1);
-    el("span", "pf-head-v", "Systemeinträge zu Beleg 4711", head1);
+    el("span", "pf-head-k", "Schritt 1 · Was das System notiert", head1);
+    el("span", "pf-head-v", "Einträge zu Rechnung 4711", head1);
     var head2 = el("div", "pf-head", null, rootEl);
-    el("span", "pf-head-k", "Ereignisprotokoll", head2);
-    el("span", "pf-head-v", "verdichtet aus vier Einträgen", head2);
+    el("span", "pf-head-k", "Schritt 2 · Ereignisprotokoll", head2);
+    el("span", "pf-head-v", "Vier Einträge, eine geordnete Liste", head2);
 
     // Tabellenkopf
     var thead = el("div", "pf-thead", null, rootEl);
@@ -99,12 +119,18 @@
     });
 
     var chips = el("div", "pf-chips", null, rootEl);
-    var chipEls = ["Fall", "Aktivität", "Zeitstempel"].map(function (t) { return el("span", "pf-chip", t, chips); });
-    var cap2 = el("div", "pf-cap", "Fall · Aktivität · Zeitstempel: daraus wird ein Ereignisprotokoll.", rootEl);
+    var chipEls = [["Fall", "welche Rechnung"], ["Aktivität", "welcher Schritt"], ["Zeitstempel", "wann"]].map(function (t) {
+      var c = el("span", "pf-chip", null, chips);
+      el("b", null, t[0], c); el("span", null, t[1], c);
+      return c;
+    });
+    var cap1 = el("div", "pf-cap", "Jeder Arbeitsschritt wird notiert – an verschiedenen Stellen im System.", rootEl);
+    var cap2 = el("div", "pf-cap", "Zusammengeführt wird daraus eine Liste: das Ereignisprotokoll.", rootEl);
+    var cap2b = el("div", "pf-cap", "Diese drei Angaben braucht jede Zeile mindestens.", rootEl);
 
     // Zeitstrahl
     var tl = el("div", "pf-tl", null, rootEl);
-    var tlHead = el("div", "pf-tl-head", "Zeitstrahl des Falls", tl);
+    var tlHead = el("div", "pf-tl-head", "Schritt 3 · Ablauf mit Zeiten", tl);
     var axis = el("div", "pf-axis", null, tl);
     var axisFill = el("i", null, null, axis);
     var mTop = el("div", "pf-mark top", null, tl);
@@ -124,7 +150,8 @@
     var kpiA = el("div", "pf-kpi-row", null, kpi); el("i", "y", null, kpiA); el("span", null, "Bearbeitung 20 min", kpiA);
     var kpiB = el("div", "pf-kpi-row", null, kpi); el("i", "g", null, kpiB); el("span", null, "Wartezeit 24 h", kpiB);
     var note = el("div", "pf-note", "schematisch, nicht maßstäblich", tl);
-    var cap3 = el("div", "pf-cap", "Die Zeiten zeigen, wo Zeit verbraucht wird.", rootEl);
+    var cap3 = el("div", "pf-cap", "Software zeichnet daraus automatisch den Ablauf.", rootEl);
+    var cap3b = el("div", "pf-cap", "Die Zeiten zeigen, wo im Ablauf Zeit vergeht.", rootEl);
 
     // Schluss
     var q = el("div", "pf-q", null, rootEl);
@@ -134,19 +161,20 @@
     el("span", null, "Steuerung", mark);
     q.appendChild(document.createTextNode("?"));
     var you = el("div", "pf-you", null, rootEl);
-    el("div", "pf-you-1", "Das entscheiden heute: Sie.", you);
+    el("div", "pf-you-1", "Gleich entscheiden Sie mit – in zwei kurzen Runden.", you);
     var badge = el("div", "pf-badge", null, you);
     el("span", "pf-badge-k", "Controlling-Team", badge);
     el("span", "pf-badge-v", nr ? "Nr. " + nr : "live dabei", badge);
     var look = el("div", "pf-look", null, rootEl);
     var arrow = el("span", "pf-look-ar", "↑", look);
-    el("span", null, "Blick nach vorn", look);
+    el("span", null, "Jetzt wieder nach vorn schauen", look);
 
     var progress = el("div", "pf-progress", null, rootEl);
     var progFill = el("i", null, null, progress);
 
-    function render(t) {
-      t = clamp(t, 0, DUR);
+    function render(T) {
+      T = clamp(T, 0, DUR);
+      var t = warp(T);   // Bewegungen: 25-s-Choreografie, gestreckt
       // Titel
       var pT = prog(t, 2.0, 2.6);
       setO(title, 1 - pT);
@@ -185,7 +213,10 @@
         chipEls[i].classList.toggle("on", t >= a);
       });
       setO(chips, prog(t, 10.6, 11.0) * (1 - prog(t, 13.2, 13.6)));
-      setO(cap2, inout(t, 8.6, 9.2, 13.0, 13.4));
+      // Bildunterschriften: direkt in Filmzeit T (genug Lesezeit)
+      setO(cap1, inout(T, 4.8, 5.4, 12.3, 12.7));
+      setO(cap2, inout(T, 13.4, 14.0, 17.0, 17.4));
+      setO(cap2b, inout(T, 17.5, 17.9, 22.4, 22.8));
       // Tabelle wandert nach oben und tritt zurück
       var pM = prog(t, 13.3, 14.5);
       var tableO = (1 - 0.55 * pM) * (1 - prog(t, 19.6, 20.5));
@@ -224,20 +255,21 @@
       wait.style.boxShadow = pG > 0 ? "0 0 " + (22 * pG * pulse).toFixed(1) + "px rgba(253,195,0," + (0.55 * pG * pulse).toFixed(3) + ")" : "none";
       waitL.style.transform = "scale(" + (1 + 0.12 * pG).toFixed(3) + ")";
       kpiB.classList.toggle("hot", pG > 0);
-      setO(cap3, inout(t, 15.0, 15.6, 19.2, 19.6));
+      setO(cap3, inout(T, 24.0, 24.5, 27.4, 27.8));
+      setO(cap3b, inout(T, 28.0, 28.5, 31.9, 32.3));
       // Schluss
       var pQ = prog(t, 20.4, 21.5);
       setO(q, pQ);
       q.style.transform = "translateY(" + ((1 - pQ) * 24).toFixed(1) + "px)";
       qbar.style.transform = "scaleX(" + prog(t, 21.7, 22.5).toFixed(3) + ")";
-      var pY = prog(t, 22.3, 23.2);
+      var pY = prog(T, 34.6, 35.4);
       setO(you, pY);
       you.style.transform = "translateY(" + ((1 - pY) * 20).toFixed(1) + "px)";
-      var pL = prog(t, 23.4, 24.0);
+      var pL = prog(T, 35.8, 36.4);
       setO(look, pL);
-      arrow.style.transform = "translateY(" + (-4 * Math.abs(Math.sin(t * 4))).toFixed(1) + "px)";
-      progFill.style.transform = "scaleX(" + (t / DUR).toFixed(4) + ")";
-      rec.classList.toggle("blink", Math.floor(t * 2) % 2 === 0);
+      arrow.style.transform = "translateY(" + (-4 * Math.abs(Math.sin(T * 4))).toFixed(1) + "px)";
+      progFill.style.transform = "scaleX(" + (T / DUR).toFixed(4) + ")";
+      rec.classList.toggle("blink", Math.floor(T * 2) % 2 === 0);
     }
     function PMpad(n) { return (n < 10 ? "0" : "") + n; }
 
@@ -245,5 +277,5 @@
     return { el: rootEl, render: render, W: W, H: H, DUR: DUR, BEATS: BEATS };
   }
 
-  root.PMFilm = { create: create, W: W, H: H, DUR: DUR, BEATS: BEATS };
+  root.PMFilm = { create: create, W: W, H: H, DUR: DUR, BEATS: BEATS, warp: warp };
 })(window);

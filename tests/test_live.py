@@ -124,6 +124,14 @@ def see(pg, text, timeout=8000):
     expect(pg.locator("#app")).to_contain_text(text, timeout=timeout)
 
 
+def answer_r2(pg, opts):
+    """Runde 2: Befund für Befund antippen (das Handy springt nach jeder Wahl selbst weiter)."""
+    for label, o in zip(["Befund I von III", "Befund II von III", "Befund III von III"], opts):
+        expect(pg.locator(".finding-k")).to_contain_text(label, timeout=6000)
+        tap(pg, o)
+    see(pg, "Danke! Ihre Entscheidungen")
+
+
 def close_film(pg):
     """Film-Ebene auf dem Handy schließen (falls offen)."""
     if pg.locator("#filmlayer:not(.hidden)").count():
@@ -147,14 +155,16 @@ def test_zaehlen_und_aufloesung():
             see(pg, "Welche Personalkosten")
             tap(pg, c)
             expect(pg.locator(".status.ok")).to_be_visible(timeout=5000)
-            expect(pg.locator(".opt.chosen .opt-stamp")).to_have_text("GEBUCHT")
+            expect(pg.locator(".opt.chosen .opt-stamp")).to_have_text("✓ GEWÄHLT")
+            expect(pg.locator("#now")).to_contain_text("Ihre Wahl:")             # Jetzt-Karte bestätigt die Wahl
         expect(sp.locator("#g-n")).to_have_text("6", timeout=5000)
         srv.goto(CUE["r1-reveal"])
         expect(sp.locator(".st-bar.exp .val")).to_have_text("67 %", timeout=6000)   # 4 von 6
         st = srv.stage()
         assert st["results"]["q1"]["counts"] == {"a": 4, "b": 1, "c": 1}
         for ctx, pg in phones:
-            see(pg, "Prüfbericht · Runde 1")
+            see(pg, "Auflösung · Runde 1")
+            expect(pg.locator("#journey li.cur")).to_contain_text("Runde 1")
             ctx.close()
         sctx.close()
     finally:
@@ -351,9 +361,7 @@ def test_persoenliche_bilanz_als_beleg():
         srv.goto(CUE["r1-open"]); see(pg, "Welche Personalkosten"); tap(pg, "a")
         expect(pg.locator(".status.ok")).to_be_visible(timeout=5000)
         srv.goto(CUE["r2-open"]); see(pg, "Befund I")
-        for o in ["pruefen", "modell", "handeln"]:
-            tap(pg, o); pg.wait_for_timeout(700)
-        see(pg, "Danke! Ihre Entscheidungen")
+        answer_r2(pg, ["pruefen", "modell", "handeln"])
         srv.goto(CUE["r2-reveal"])
         expect(pg.locator(".receipt")).to_contain_text("4 / 4", timeout=8000)
         expect(pg.locator(".receipt")).to_contain_text("Team-Nr. 001")
@@ -374,14 +382,13 @@ def test_eigene_spur_und_raum():
         expect(pg.locator(".status.ok")).to_be_visible(timeout=5000)
         srv.vote(other, "q1", "c")
         srv.goto(CUE["r2-open"]); see(pg, "Befund I")
-        for o in ["pruefen", "modell", "handeln"]:
-            tap(pg, o); pg.wait_for_timeout(700)
+        answer_r2(pg, ["pruefen", "modell", "handeln"])
         srv.goto(CUE["r2-reveal"])
         see(pg, "Wird zum Fazit freigeschaltet")
         srv.goto(CUE["protokoll"])
         see(pg, "Ihr Ereignisprotokoll", timeout=8000)
         log = pg.locator(".log").inner_text()
-        for word in ["Beigetreten", "Runde 1 gebucht", "1× umentschieden", "Befund III entschieden", "Bilanz erhalten"]:
+        for word in ["Beigetreten", "Runde 1 beantwortet", "1× umentschieden", "Befund III entschieden", "Bilanz erhalten"]:
             assert word in log, (word, log)
         expect(pg.locator(".kpis")).to_contain_text("Bearbeitung")
         see(pg, "So sieht das Ereignisprotokoll dieses Vortrags aus")
@@ -409,7 +416,7 @@ def test_film_gleichzeitig_auf_buehne_und_handys():
             expect(pg.locator(".countdown")).to_be_visible(timeout=4000)
         expect(sp.locator("#st-cd")).to_be_visible(timeout=4000)
         time.sleep(LEAD + 4.0)                                     # mitten im Film
-        js_phone = "() => { const i = document.querySelector('.pf-progress i'); const m = /scaleX\\(([0-9.]+)\\)/.exec(i.style.transform); return [parseFloat(m[1]) * 25, Date.now()]; }"
+        js_phone = "() => { const i = document.querySelector('.pf-progress i'); const m = /scaleX\\(([0-9.]+)\\)/.exec(i.style.transform); return [parseFloat(m[1]) * PMFilm.DUR, Date.now()]; }"
         js_stage = "() => [document.getElementById('st-video').currentTime, Date.now()]"
         vals = []
         for _ in range(3):
@@ -424,6 +431,13 @@ def test_film_gleichzeitig_auf_buehne_und_handys():
         print(f"      Abweichung zwischen Bühne und zwei Handys: {spread * 1000:.0f} ms")
         assert spread < 0.45, med
         assert not sp.evaluate("document.getElementById('st-video').paused")
+        # Filmlänge: Handy-Film, Leinwand-Video und Cue-Liste stimmen überein (eine Quelle: talk.py)
+        assert a[1].evaluate("PMFilm.DUR") * 1000 == CONFIG["film"]["dur_ms"]
+        dur_v = sp.evaluate("document.getElementById('st-video').duration")
+        assert abs(dur_v - CONFIG["film"]["dur_ms"] / 1000) < 0.1, dur_v
+        # Film-Adresse trägt die Länge als Version – so lädt kein Laptop einen alten Film aus dem Zwischenspeicher
+        src = sp.evaluate("document.getElementById('st-video').getAttribute('src')")
+        assert src.endswith("?v=%ds" % (CONFIG["film"]["dur_ms"] // 1000)), src
         # → während des Films schaltet nicht weiter (Schutz), zweites → schon
         sp.keyboard.press("ArrowRight"); time.sleep(0.6)
         assert srv.stage()["cue"]["nr"] == CUE["film"]
@@ -610,7 +624,7 @@ def test_layout_handy_groessen():
         check("2_runde1")
         sp.keyboard.press("ArrowRight")
         for w, (ctx, pg) in ph.items():
-            see(pg, "Prüfbericht · Runde 1")
+            see(pg, "Auflösung · Runde 1")
         sp.wait_for_timeout(3000)
         check("3_aufloesung1")
         sp.keyboard.press("ArrowRight")
@@ -618,8 +632,7 @@ def test_layout_handy_groessen():
             see(pg, "Befund I")
         check("4_runde2")
         for w, (ctx, pg) in ph.items():
-            for o in ["pruefen", "modell", "handeln"]:
-                tap(pg, o); pg.wait_for_timeout(650)
+            answer_r2(pg, ["pruefen", "modell", "handeln"])
         check("4b_runde2_fertig")
         sp.keyboard.press("ArrowRight")
         for w, (ctx, pg) in ph.items():
